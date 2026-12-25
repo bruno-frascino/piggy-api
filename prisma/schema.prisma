@@ -101,9 +101,33 @@ model TradingAccount {
   cashLedger         AccountCashLedger?
   splitActions       AccountSplitAction[]
   splitReversals     AccountSplitReversal[]
+  valuationRevisions AccountValuationRevision[]
 
   @@unique([userId, name])
   @@map("trading_accounts")
+}
+
+model AccountValuationRevision {
+  id                  String   @id @default(cuid())
+  accountId           String
+  valuationDate       DateTime @db.Date
+  version             Int
+  idempotencyKey      String
+  requestHash         String
+  inventoryHash       String
+  openingStatementId  String
+  sourceFingerprint   String
+  auditNumber         Int
+  methodologyVersion  String
+  result              Json
+  createdAt           DateTime @default(now())
+
+  account TradingAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, valuationDate, version])
+  @@unique([accountId, idempotencyKey])
+  @@index([accountId, valuationDate])
+  @@map("account_valuation_revisions")
 }
 
 enum TradingAccountStatus {

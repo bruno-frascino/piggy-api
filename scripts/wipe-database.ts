@@ -68,6 +68,7 @@ export async function wipeDatabase(args: string[]): Promise<void> {
         public."account_split_parcel_effects",
         public."account_split_reversals",
         public."account_split_actions",
+        public."account_valuation_revisions",
         public."opening_parcel_balances",
         public."opening_cash_balances",
         public."account_opening_statements",

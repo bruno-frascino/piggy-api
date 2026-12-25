@@ -747,6 +747,8 @@
         "src/lib/cgt-engine.ts",
         "src/lib/accounting-preview.test.ts",
         "src/lib/historical-account-inventory.ts",
+        "src/lib/historical-valuation-revisions.ts",
+        "src/lib/historical-account-valuation.ts",
         "src/lib/opening-confirmation-service.test.ts"
       ],
       "orphan": false,
@@ -789,6 +791,7 @@
         "src/controllers/statistics.test.ts",
         "src/lib/cgt-engine.test.ts",
         "src/lib/historical-account-inventory.ts",
+        "src/lib/historical-account-valuation.ts",
         "src/lib/position-service.test.ts",
         "src/lib/statistics-engine.test.ts",
         "src/lib/stored-parcel-inventory.test.ts"
@@ -1361,6 +1364,7 @@
         "src/lib/cgt-split.integration.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-account-inventory.ts",
+        "src/lib/historical-valuation-revisions.ts",
         "src/lib/draft-manual-trades.integration.test.ts",
         "src/lib/imports/service.integration.test.ts",
         "src/lib/opening-statements.integration.test.ts",
@@ -1675,6 +1679,7 @@
         "src/lib/account-fx-command.test.ts",
         "src/lib/cash-revisions.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-valuation-revisions.ts",
         "src/lib/draft-cash-ledger.test.ts",
         "src/lib/execution-correction.test.ts",
         "src/lib/manual-trade-void.test.ts",
@@ -2925,6 +2930,8 @@
       ],
       "dependents": [
         "src/lib/fx-rates.ts",
+        "src/lib/historical-account-valuation.ts",
+        "src/lib/historical-account-valuation.test.ts",
         "src/lib/rba-publication-calendar.test.ts"
       ],
       "orphan": false,
@@ -7915,6 +7922,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./historical-valuation-revisions.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-valuation-revisions.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./kraken-valuation-quote.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/kraken-valuation-quote.ts",
@@ -8186,10 +8210,187 @@
       ],
       "dependents": [
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-valuation-revisions.ts",
+        "src/lib/historical-account-valuation.ts",
         "src/lib/historical-account-inventory.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/historical-account-inventory.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./cash-revisions.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/cash-revisions.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-inventory.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-inventory.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-valuation.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./prisma.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/prisma.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/draft-cash-ledger.integration.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/historical-valuation-revisions.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-inventory.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-inventory.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./rba-publication-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/rba-publication-calendar.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/historical-valuation-revisions.ts",
+        "src/lib/historical-account-inventory.test.ts",
+        "src/lib/historical-account-valuation.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/historical-account-valuation.ts",
       "valid": true
     },
     {
@@ -8538,11 +8739,70 @@
           "moduleSystem": "es6",
           "resolved": "src/lib/historical-account-inventory.ts",
           "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-valuation.ts",
+          "valid": true
         }
       ],
       "dependents": [],
       "orphan": false,
       "source": "src/lib/historical-account-inventory.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-valuation.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./rba-publication-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/rba-publication-calendar.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/historical-account-valuation.test.ts",
       "valid": true
     },
     {
@@ -10293,8 +10553,8 @@
         }
       ]
     },
-    "totalCruised": 176,
-    "totalDependenciesCruised": 485,
+    "totalCruised": 179,
+    "totalDependenciesCruised": 498,
     "violations": [],
     "warn": 0
   }

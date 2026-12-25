@@ -5556,6 +5556,457 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({ status: 409 })
     })
 
+    it('retains valuation revisions and invalidates only affected historical days', async () => {
+      const {
+        saveHistoricalValuationRevision,
+        readLatestHistoricalValuationRevision,
+      } = await import('./historical-valuation-revisions.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const f = await liveAcquisitionFixture('10')
+      const inputs = {
+        prices: [
+          {
+            assetId: f.assetId,
+            symbol: 'fixture-only',
+            assetType: 'EQUITY',
+            exchangeCode: 'TEST',
+            currency: 'AUD',
+            price: '1',
+            source: 'fixture',
+            sourceUrl: 'https://example.invalid/fixture',
+            observationDate: '2026-10-03',
+            observedAt: '2026-10-03T05:00:00Z',
+            retrievedAt: '2026-10-03T06:00:00Z',
+            priceKind: 'SESSION_CLOSE' as const,
+            priceBasis: 'UNADJUSTED' as const,
+            freshness: 'CURRENT' as const,
+          },
+        ],
+        fx: [],
+      }
+      const key = randomUUID()
+      const save = () =>
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          key,
+          inputs
+        )
+      const [first, retry] = await Promise.all([save(), save()])
+      expect(first.revision.id).toBe(retry.revision.id)
+      expect([first.reused, retry.reused].sort()).toEqual([false, true])
+      expect(first.revision.version).toBe(1)
+      expect(first.revision.result).toMatchObject({
+        totalValueAud: '1098',
+        inputVerification: 'CALLER_ASSERTED',
+        suppliedInputs: inputs,
+      })
+      await expect(
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          randomUUID(),
+          inputs
+        )
+      ).rejects.toMatchObject({ status: 409 })
+      await expect(
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          key,
+          { prices: [], fx: [] }
+        )
+      ).rejects.toMatchObject({ status: 409 })
+      const competing = await Promise.allSettled([
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-02',
+          randomUUID(),
+          inputs
+        ),
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-02',
+          randomUUID(),
+          inputs
+        ),
+      ])
+      expect(
+        competing.filter((result) => result.status === 'fulfilled')
+      ).toHaveLength(1)
+      expect(
+        competing.filter((result) => result.status === 'rejected')
+      ).toHaveLength(1)
+      expect(
+        await prisma.accountValuationRevision.count({
+          where: {
+            accountId: f.accountId,
+            valuationDate: new Date('2026-10-02T00:00:00Z'),
+          },
+        })
+      ).toBe(1)
+
+      await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-05', amount: '50' })
+      )
+      expect(
+        await readLatestHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({ status: 'CURRENT' })
+
+      await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({
+          effectiveDate: '2026-10-02',
+          sequence: 2,
+          amount: '25',
+        })
+      )
+      expect(
+        await readLatestHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({ status: 'STALE' })
+      expect(await save()).toMatchObject({
+        revision: { id: first.revision.id },
+        status: 'STALE',
+        reused: true,
+      })
+
+      const replacement = await saveHistoricalValuationRevision(
+        f.userId,
+        f.accountId,
+        '2026-10-03',
+        randomUUID(),
+        inputs
+      )
+      expect(replacement).toMatchObject({
+        revision: { version: 2, result: { totalValueAud: '1123' } },
+        status: 'CURRENT',
+        reused: false,
+      })
+      expect(await save()).toMatchObject({ status: 'SUPERSEDED', reused: true })
+      expect(
+        await prisma.accountValuationRevision.findUnique({
+          where: { id: first.revision.id },
+        })
+      ).toEqual(first.revision)
+      await expect(
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-02',
+          key,
+          inputs
+        )
+      ).rejects.toMatchObject({ status: 409 })
+    })
+
+    it('invalidates valuations when a correction moves cash across the valuation date', async () => {
+      const {
+        saveHistoricalValuationRevision,
+        readLatestHistoricalValuationRevision,
+      } = await import('./historical-valuation-revisions.js')
+      const {
+        postAccountCapitalFlow,
+        correctLiveCapitalOperation,
+        readLiveCapitalOperations,
+      } = await import('./draft-cash-ledger.js')
+      const f = await liveAcquisitionFixture('10')
+      const deposit = await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-05', amount: '50' })
+      )
+      const save = () =>
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          randomUUID(),
+          { prices: [], fx: [] }
+        )
+      await save()
+      let head = await readLiveCapitalOperations(f.userId, f.accountId)
+      const first = await correctLiveCapitalOperation(
+        f.userId,
+        f.accountId,
+        deposit.operationId,
+        {
+          idempotencyKey: randomUUID(),
+          expectedRevisionId: deposit.operationId,
+          expectedAuditNumber: head.auditNumber,
+          expectedSourceFingerprint: head.sourceFingerprint,
+          reason: 'Correct statement date',
+          replacement: {
+            effectiveDate: '2026-10-02',
+            sequence: 2,
+            amount: '50',
+          },
+        }
+      )
+      expect(
+        await readLatestHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({ status: 'STALE' })
+      expect(await save()).toMatchObject({
+        revision: { version: 2, result: { totalValueAud: '1148' } },
+      })
+      head = await readLiveCapitalOperations(f.userId, f.accountId)
+      const resequenced = await correctLiveCapitalOperation(
+        f.userId,
+        f.accountId,
+        deposit.operationId,
+        {
+          idempotencyKey: randomUUID(),
+          expectedRevisionId: first.revisionId,
+          expectedAuditNumber: head.auditNumber,
+          expectedSourceFingerprint: head.sourceFingerprint,
+          reason: 'Correct statement sequence',
+          replacement: {
+            effectiveDate: '2026-10-02',
+            sequence: 4,
+            amount: '50',
+          },
+        }
+      )
+      expect(
+        await readLatestHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({ status: 'STALE' })
+      expect(await save()).toMatchObject({
+        revision: { version: 3, result: { totalValueAud: '1148' } },
+      })
+      head = await readLiveCapitalOperations(f.userId, f.accountId)
+      await correctLiveCapitalOperation(
+        f.userId,
+        f.accountId,
+        deposit.operationId,
+        {
+          idempotencyKey: randomUUID(),
+          expectedRevisionId: resequenced.revisionId,
+          expectedAuditNumber: head.auditNumber,
+          expectedSourceFingerprint: head.sourceFingerprint,
+          reason: 'Correct statement date again',
+          replacement: {
+            effectiveDate: '2026-10-06',
+            sequence: 1,
+            amount: '50',
+          },
+        }
+      )
+      expect(
+        await readLatestHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({ status: 'STALE' })
+      expect(await save()).toMatchObject({
+        revision: { version: 4, result: { totalValueAud: '1098' } },
+      })
+      const reversed = await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({
+          effectiveDate: '2026-10-02',
+          sequence: 3,
+          amount: '10',
+        })
+      )
+      expect(await save()).toMatchObject({
+        revision: { version: 5, result: { totalValueAud: '1108' } },
+      })
+      head = await readLiveCapitalOperations(f.userId, f.accountId)
+      await correctLiveCapitalOperation(
+        f.userId,
+        f.accountId,
+        reversed.operationId,
+        {
+          idempotencyKey: randomUUID(),
+          expectedRevisionId: reversed.operationId,
+          expectedAuditNumber: head.auditNumber,
+          expectedSourceFingerprint: head.sourceFingerprint,
+          reason: 'Reverse duplicate deposit',
+          replacement: null,
+        }
+      )
+      expect(
+        await readLatestHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({ status: 'STALE' })
+      expect(await save()).toMatchObject({
+        revision: { version: 6, result: { totalValueAud: '1098' } },
+      })
+    })
+
+    it('invalidates historical revisions after an audited trade correction', async () => {
+      const {
+        saveHistoricalValuationRevision,
+        readLatestHistoricalValuationRevision,
+      } = await import('./historical-valuation-revisions.js')
+      const { correctLiveManualAcquisition } =
+        await import('./draft-cash-ledger.js')
+      const f = await liveAcquisitionFixture()
+      const save = () =>
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          randomUUID(),
+          { prices: [], fx: [] }
+        )
+      expect(await save()).toMatchObject({
+        revision: { result: { cash: [{ amount: '978' }] } },
+      })
+      await correctLiveManualAcquisition(
+        f.userId,
+        f.accountId,
+        f.buy.transactionId,
+        f.correction
+      )
+      expect(
+        await readLatestHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({ status: 'STALE' })
+      expect(await save()).toMatchObject({
+        revision: { version: 2, result: { cash: [{ amount: '1029' }] } },
+      })
+    })
+
+    it('rejects foreign ownership and rolls back failed valuation inserts', async () => {
+      const {
+        saveHistoricalValuationRevision,
+        readLatestHistoricalValuationRevision,
+      } = await import('./historical-valuation-revisions.js')
+      const f = await liveAcquisitionFixture('10')
+      const other = await prisma.user.create({
+        data: {
+          email: `valuation-fixture-${randomUUID()}@example.invalid`,
+          passwordHash: 'test-fixture-not-a-login',
+        },
+      })
+      try {
+        await expect(
+          saveHistoricalValuationRevision(
+            other.id,
+            f.accountId,
+            '2026-10-03',
+            randomUUID(),
+            { prices: [], fx: [] }
+          )
+        ).rejects.toMatchObject({ status: 404 })
+        await expect(
+          readLatestHistoricalValuationRevision(
+            other.id,
+            f.accountId,
+            '2026-10-03'
+          )
+        ).rejects.toMatchObject({ status: 404 })
+      } finally {
+        await prisma.user.delete({ where: { id: other.id } })
+      }
+
+      await prisma.$executeRaw`
+        CREATE FUNCTION valuation_fixture_reject_insert() RETURNS trigger AS $$
+        BEGIN
+          IF NEW."idempotencyKey" = 'valuation-fixture-injected-failure' THEN
+            RAISE EXCEPTION 'injected valuation write failure';
+          END IF;
+          RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql
+      `
+      try {
+        await prisma.$executeRaw`
+          CREATE TRIGGER valuation_fixture_reject_insert_trigger
+          BEFORE INSERT ON account_valuation_revisions
+          FOR EACH ROW EXECUTE FUNCTION valuation_fixture_reject_insert()
+        `
+        await expect(
+          saveHistoricalValuationRevision(
+            f.userId,
+            f.accountId,
+            '2026-10-03',
+            'valuation-fixture-injected-failure',
+            { prices: [], fx: [] }
+          )
+        ).rejects.toThrow(/injected valuation write failure/)
+        expect(
+          await prisma.accountValuationRevision.count({
+            where: { accountId: f.accountId },
+          })
+        ).toBe(0)
+      } finally {
+        await prisma.$executeRaw`
+          DROP TRIGGER IF EXISTS valuation_fixture_reject_insert_trigger
+          ON account_valuation_revisions
+        `
+        await prisma.$executeRaw`DROP FUNCTION valuation_fixture_reject_insert()`
+      }
+    })
+
+    it('serializes valuation writes against concurrent backdated funding', async () => {
+      const {
+        saveHistoricalValuationRevision,
+        readLatestHistoricalValuationRevision,
+      } = await import('./historical-valuation-revisions.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const f = await liveAcquisitionFixture('10')
+      const [saved] = await Promise.all([
+        saveHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          randomUUID(),
+          { prices: [], fx: [] }
+        ),
+        postAccountCapitalFlow(
+          f.userId,
+          f.accountId,
+          liveCapitalFlowInput({
+            effectiveDate: '2026-10-02',
+            sequence: 2,
+            amount: '25',
+          })
+        ),
+      ])
+      const latest = await readLatestHistoricalValuationRevision(
+        f.userId,
+        f.accountId,
+        '2026-10-03'
+      )
+      expect(latest?.revision.id).toBe(saved.revision.id)
+      expect(latest?.status).toBe(
+        saved.revision.auditNumber === 2 ? 'STALE' : 'CURRENT'
+      )
+    })
+
     async function liveImportedExecutionFixture(openingCash = '100') {
       if (!exchangeId) throw new Error('Missing fixture exchange')
       const { beginLiveImportPosting } = await import('./draft-cash-ledger.js')

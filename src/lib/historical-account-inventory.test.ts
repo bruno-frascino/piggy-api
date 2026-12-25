@@ -35,6 +35,7 @@ vi.mock('./stored-parcel-inventory.js', async (importOriginal) => ({
   readStoredSplitHistory: mocks.splits,
 }))
 import { readHistoricalAccountInventory } from './historical-account-inventory.js'
+import { readHistoricalAccountValuation } from './historical-account-valuation.js'
 
 const deposit: CashCommand = {
   accountId: 'a1',
@@ -61,7 +62,11 @@ const position = {
   accountId: 'a1',
   assetId: 'asset1',
   openDate: new Date('2026-09-30T00:00:00Z'),
-  asset: { symbol: 'AAA', exchange: { currency: 'AUD' } },
+  asset: {
+    symbol: 'AAA',
+    assetType: 'EQUITY',
+    exchange: { code: 'ASX', currency: 'AUD' },
+  },
 }
 const buy = {
   id: 'buy',
@@ -155,6 +160,61 @@ describe('historical account inventory', () => {
     ).toMatchObject({
       holdings: [{ quantity: '5', positionCount: 2 }],
     })
+  })
+
+  it('values the locked historical replay through a deposit and full sale', async () => {
+    const observations = {
+      prices: [
+        {
+          assetId: 'asset1',
+          symbol: 'AAA',
+          assetType: 'EQUITY',
+          exchangeCode: 'ASX',
+          currency: 'AUD',
+          price: '60',
+          source: 'fixture',
+          sourceUrl: 'https://example.test/price',
+          observationDate: '2026-10-02',
+          observedAt: '2026-10-02T05:00:00Z',
+          retrievedAt: '2026-10-04T00:00:00Z',
+          priceKind: 'SESSION_CLOSE' as const,
+          priceBasis: 'UNADJUSTED' as const,
+          freshness: 'CURRENT' as const,
+        },
+      ],
+      fx: [],
+    }
+    expect(
+      await readHistoricalAccountValuation(
+        'u1',
+        'a1',
+        '2026-10-02',
+        observations
+      )
+    ).toMatchObject({
+      sourceFingerprint: 'a'.repeat(64),
+      openingStatementId: 'opening',
+      auditNumber: 3,
+      totalHoldingsAud: '120',
+      totalCashAud: '150',
+      totalValueAud: '270',
+      completeness: 'COMPLETE',
+    })
+    expect(
+      await readHistoricalAccountValuation('u1', 'a1', '2026-10-03', {
+        prices: [],
+        fx: [],
+      })
+    ).toMatchObject({
+      holdings: [],
+      totalCashAud: '269',
+      totalValueAud: '269',
+      completeness: 'COMPLETE',
+    })
+    mocks.review.mockResolvedValueOnce({ cashCompleteness: 'INCOMPLETE' })
+    await expect(
+      readHistoricalAccountValuation('u1', 'a1', '2026-10-02', observations)
+    ).rejects.toMatchObject({ status: 409 })
   })
 
   it('rejects invalid or incomplete inputs instead of producing partial inventory', async () => {

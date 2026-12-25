@@ -10,6 +10,7 @@ erDiagram
     User ||--o{ RefreshToken : "user"
     User ||--o{ PasswordResetToken : "user"
     User ||--o{ TradingAccount : "user"
+    TradingAccount ||--o{ AccountValuationRevision : "account"
     TradingAccount ||--o{ AccountOpeningStatement : "account"
     AccountOpeningStatement ||--o{ OpeningCashBalance : "statement"
     AccountOpeningStatement ||--o{ OpeningParcelBalance : "statement"
@@ -147,8 +148,30 @@ Constraints: `@@index([purgeAfter])`
 | cashLedger | `AccountCashLedger?` | — |
 | splitActions | `AccountSplitAction[]` | — |
 | splitReversals | `AccountSplitReversal[]` | — |
+| valuationRevisions | `AccountValuationRevision[]` | — |
 
 Constraints: `@@unique([userId, name])`
+
+### `AccountValuationRevision` (table: `account_valuation_revisions`)
+
+| Field | Type | Attributes |
+| ----- | ---- | ---------- |
+| id | `String` | @id @default(cuid()) |
+| accountId | `String` | — |
+| valuationDate | `DateTime` | @db.Date |
+| version | `Int` | — |
+| idempotencyKey | `String` | — |
+| requestHash | `String` | — |
+| inventoryHash | `String` | — |
+| openingStatementId | `String` | — |
+| sourceFingerprint | `String` | — |
+| auditNumber | `Int` | — |
+| methodologyVersion | `String` | — |
+| result | `Json` | — |
+| createdAt | `DateTime` | @default(now()) |
+| account | `TradingAccount` | @relation(fields: [accountId], references: [id], onDelete: Cascade) |
+
+Constraints: `@@unique([accountId, valuationDate, version])`, `@@unique([accountId, idempotencyKey])`, `@@index([accountId, valuationDate])`
 
 ### `AccountOpeningStatement` (table: `account_opening_statements`)
 
@@ -861,3 +884,4 @@ Constraints: `@@unique([userId, source, externalId])`, `@@index([userId, kind, s
 - `20261116093000_split_audit_continuation`
 - `20261117200742_audited_split_reversals`
 - `20261120112203_stop_loss_review_confirmation`
+- `20261225220205_account_valuation_revisions`

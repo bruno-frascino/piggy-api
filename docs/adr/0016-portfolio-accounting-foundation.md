@@ -280,10 +280,24 @@ The dated entitlement reader now shares an end-of-day parcel quantity replay for
 and split-adjusted holdings, rejecting malformed acquisitions and oversales. An internal
 account-locked reader combines dated holdings with cash from the current effective audit
 history for completed Sydney days on or after the confirmed opening, requiring a current,
-complete, funded active account. It is not exposed or priced; corrections apply retroactively
+complete, funded active account. The reader is not exposed and does not fetch prices; corrections apply retroactively
 and the audit head identifies the current source, not a stored past revision. Existing split
-cash-completeness gates continue to apply. Historical and scheduled valuations and replacement history remain future work; existing
+cash-completeness gates continue to apply. Scheduled valuations remain future work; existing
 synthetic portfolio snapshots must not be presented as sourced account values.
+
+An internal fixture-scoped calculation can now value that snapshot from supplied historical
+observations, retaining its opening ID, fingerprint and audit number. It accepts only matched
+instrument identity and unadjusted, same-Sydney-date price inputs; earlier prices are not
+assumed to be verified session closes. Supplied status and source metadata are assertions,
+not independent source verification. Claimed RBA FX inputs are assessed against the
+bounded publication calendar, inversion and freshness policy, but their origin is not authenticated. Missing or unsupported inputs
+remain explicit and do not become zero. The calculation does not fetch prices or expose an API.
+An internal revision store can persist its caller-asserted inputs, result and source identity
+under the account lock. Revisions remain append-only; their current, stale or superseded status
+is derived from validated effective-dated audit history. This does not independently verify
+prices, FX or entitlement, and split/cash-completeness gates remain in force. No production
+historical price source, schedule, public valuation or historical returns are enabled by this
+foundation.
 
 ### Stock splits and consolidations (complete, released with explicit gates)
 

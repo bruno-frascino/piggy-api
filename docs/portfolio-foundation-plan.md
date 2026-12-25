@@ -129,23 +129,25 @@ display terms; no particular provider or free-tier entitlement is guaranteed by 
 
 #### Implementation queue without paid APIs
 
-All entries below are **pending** unless described as partial. They are an execution order,
+Entries below are **pending** unless marked otherwise. They are an execution order,
 not a claim that code, deployment or release gates have already passed.
 
-- [ ] **4A. Historical valuation contract and calculation.** Start from the existing
-      locked historical inventory snapshot (partial). Define dated, provenance-bearing
-      price/FX inputs and explicit missing/stale/unsupported outcomes; build and test
-      decimal-safe cash and holding valuation using synthetic observations. Enforce the
-      corporate-action price basis, completed-day boundary and current effective-source
-      identity. Cash-only, full-sale and deposit cases must reconcile without invented
-      prices or realised-P&L double counting. No unverified feed is enabled.
-- [ ] **4B. Durable revisions and invalidation.** After 4A, design and implement
-      append-only valuation revisions, input/source identity, methodology and completeness.
-      Affected backdated corrections must invalidate or supersede the appropriate dates;
-      concurrent writers and retries must not publish a stale or duplicate current revision.
-      Preserve earlier revisions and test the actual supported correction paths, ownership,
-      rollback and races with disposable database fixtures. Use additive migrations and the
-      existing deployment process.
+- [x] **4A. Historical valuation contract and calculation (internal fixture-scoped
+      slice).** The locked historical inventory reader feeds an AUD calculation with
+      dated price/FX inputs, source identity and explicit missing/stale/unsupported
+      outcomes. Synthetic tests cover decimal precision, split-safe price basis, deposits,
+      full sales, RBA freshness and input identity. No market-price adapter is enabled;
+      input provenance and `CURRENT` status are not independent source verification.
+      The calculation itself does not persist, publish a production valuation, or feed returns.
+- [x] **4B. Durable revisions and invalidation (internal, eligible-account slice).**
+      An additive revision store retains caller-supplied inputs, results, completeness,
+      methodology, source identity and audit head under the account lock. It computes
+      `CURRENT`, `STALE` or `SUPERSEDED` from validated effective history; it does not
+      authenticate market observations. Disposable-database tests cover funding
+      corrections and reversals, a trade correction, ownership, failed writes, retained
+      retries and concurrent posting/revisions. Existing split/cash-completeness gates
+      remain in force; split-history and broader writer coverage belong to 4E. Nothing
+      is exposed through an API or scheduled.
 - [ ] **4C. Scheduled daily execution.** After 4A-4B, add a bounded, retry-safe daily
       job/backfill with observable failures and documented production scheduling. Run it
       independently of page visits. A missing source must remain explicitly incomplete;
@@ -180,10 +182,12 @@ not a claim that code, deployment or release gates have already passed.
       specified whole-app UX review after the foundation milestones before prioritising
       decision tools; gate tools requiring external data independently.
 
-The next implementation slice is **4A**, not a paid-source integration. Its completion
-does not complete milestone 4: revision/scheduling work, verified market coverage and the
-original exit gate remain outstanding. Sections 5-7 retain their release prerequisites;
-fixture-level work may proceed earlier without advertising production capability.
+The next implementation slice is **4C**, not a paid-source integration. The internal
+4A-4B foundation does not complete milestone 4: scheduling, eligible presentation,
+verified market coverage and the original exit gate remain outstanding. A scheduler must
+not promote caller-asserted fixture inputs to verified production data. Sections 5-7 retain
+their release prerequisites; fixture-level work may proceed earlier without advertising
+production capability.
 
 ### Step status register
 
@@ -756,10 +760,10 @@ change to this plan, as completing its historical, scheduling or coverage requir
 Proceed without subscribing to a paid API or assuming that a free candidate is licensed
 or sufficient. Separate delivery into these tracks:
 
-1. **Provider-independent foundation — pending.** Complete historical valuation
+1. **Provider-independent foundation — partial.** Continue historical valuation
    orchestration around effective-dated inventory and cash; retain explicit missing-price
-   and missing-FX outcomes. Implement persisted, versioned valuation revisions and
-   invalidation/replacement after backdated changes. Add scheduled daily execution,
+   and missing-FX outcomes. Internal, versioned valuation revisions and date-aware
+   invalidation are implemented for eligible accounts. Add scheduled daily execution,
    bounded backfill, retry safety, operational logging and deployment instructions.
    Implement selected-account aggregation without treating an incomplete account as zero.
    These pieces must not depend on enabling an advanced FMP feature or a paid feed.
@@ -861,10 +865,55 @@ replayed through a completed Sydney day, bounded between the confirmed opening a
 It requires an active owned account and current, complete, funded source history, retaining
 the current opening, source fingerprint and audit head. Corrections and reversals are applied
 retroactively as currently effective, not reconstructed as a prior recorded revision.
-Split cash-completeness gates still apply. The snapshot is not exposed or priced and is not
-a historical account valuation: verified historical prices, scheduled snapshots, other
-reporting currencies and versioned replacement history remain pending. Existing synthetic
+Split cash-completeness gates still apply. The snapshot reader is not exposed and does not
+itself fetch prices: verified historical prices, scheduled snapshots and other
+reporting currencies remain pending. Existing synthetic
 portfolio snapshots remain unchanged.
+
+The 4A internal calculation now accepts that locked snapshot and explicitly supplied historical
+observations; it makes no provider requests and adds no API, UI, schedule or persistence.
+The inventory includes asset type and exchange code for identity checks. Output retains the
+opening ID, source fingerprint and audit number from the locked read: these describe the
+effective source at that read, not a stored prior revision or a guarantee against later changes.
+Prices require matching asset/symbol/type/exchange/currency, an unadjusted basis, a dated close
+or end-of-day input and an observation timestamp on the valuation's Sydney date. A previous-day
+price is conservatively unavailable, including over holidays, rather than assumed to be the
+latest session close. Supplied `CURRENT` status, source names and URLs are input assertions,
+not independent proof of an official close, provider entitlement, or permitted use.
+Production adapters and their verification remain future work.
+
+AUD cash uses identity conversion. Supplied RBA FX inputs are checked against the bounded
+publication calendar, the three-business-day rule, the raw quote's decimal inverse and the
+16:00 Sydney publication boundary; their claimed origin is not authenticated. Missing,
+stale, malformed or unsupported inputs leave the
+affected component and total null while retaining supplied provenance. Holding and cash values
+round half-up to 12 decimal places; aggregation does not add realised P&L. Synthetic tests
+exercise the calculation and its locked inventory integration. This is not a production
+historical valuation or an authorization to use an unverified source.
+Validation: the three focused historical valuation/inventory/parcel suites passed
+(65 tests), as did the backend production build, scoped ESLint and context build/check.
+Disposable-database integration was not run for this slice. The additional
+`yarn tsc --noEmit` check failed on existing errors in unrelated test files, including
+`account-income-command.test.ts` and `draft-cash-ledger.integration.test.ts`; the
+production build excludes test files and passed.
+
+The 4B internal store persists immutable account/date versions with account-scoped
+idempotency keys, stable request and inventory hashes, the supplied inputs, calculated
+result, opening statement, source fingerprint, audit number and methodology. Versions
+are saved and assessed under the same account lock as the historical source read. The
+latest version becomes stale when a validated later audit affects its day, or its opening,
+inventory or unaccounted source head changes; other dates remain current. Earlier versions
+remain retrievable by their original retry key and are reported as superseded. Current
+means current against recorded account history, not that any supplied market input is
+independently verified. There is no public revision endpoint or production schedule.
+Split/cash-completeness fences remain unchanged, and wider split and paired-operation
+invalidation verification remains part of 4E before relaxing those fences.
+
+Validation used a disposable PostgreSQL database: all 158 cash-ledger integration tests
+passed, including five revision scenarios covering historical funding correction in both
+date directions, reversal, trade correction, unaffected dates, concurrent retries and
+funding, ownership, retained results and injected write failure. Focused historical
+inventory/valuation tests and the backend build and scoped lint also passed.
 
 ### 5. Ship proper investment returns and rebuild risk metrics
 
