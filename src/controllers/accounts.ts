@@ -14,9 +14,153 @@ import {
   renameTradingAccount,
   deleteTradingAccount,
 } from '../lib/trading-account-mutations.js'
+import { readLiveAccountValuation } from '../lib/account-valuation.js'
 
 const router = Router()
 router.use(authenticateToken)
+
+/**
+ * @swagger
+ * /api/accounts/{id}/valuation:
+ *   get:
+ *     summary: Read an AUD account valuation with explicit provenance gates
+ *     description: Replays a current, complete confirmed cash ledger under the account lock. ASX AUD equities/ETFs use identity-verified Yahoo regular-session quotes at most 20 minutes old within the verified 2026-2027 ASX calendar; unverified session closes remain unavailable. Kraken AUD and USD crypto uses matching public exchange trades no more than 20 minutes old. USD holdings and non-AUD cash use dated RBA observations no more than three NSW publication business days old within the verified 2026-2027 calendar. Other markets remain unavailable. Providers run outside the lock; source, opening statement, audit revision, holdings and cash are rechecked, and quotes are reassessed after the final check. Missing, stale or unverifiable data leaves affected values and totals null; rejected observation metadata is retained. This does not save a snapshot or activate an account.
+ *     tags: [Accounts]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: AUD valuation with complete or incomplete status.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required: [success, data]
+ *               properties:
+ *                 success: { type: boolean }
+ *                 data:
+ *                   type: object
+ *                   required: [accountId, reportingCurrency, valuationDate, checkedAt, methodologyVersion, completeness, holdings, cash, totalHoldingsAud, totalCashAud, totalValueAud, issues, sourceFingerprint]
+ *                   properties:
+ *                     accountId: { type: string }
+ *                     reportingCurrency: { type: string, enum: [AUD] }
+ *                     valuationDate: { type: string, format: date, description: Australia/Sydney calendar date. }
+ *                     checkedAt: { type: string, format: date-time, description: Account snapshot check timestamp; not a price or FX observation timestamp. }
+ *                     methodologyVersion: { type: string, enum: [aud-live-account-valuation-v1] }
+ *                     completeness: { type: string, enum: [COMPLETE, INCOMPLETE] }
+ *                     sourceFingerprint: { type: string }
+ *                     totalHoldingsAud: { type: string, nullable: true }
+ *                     totalCashAud: { type: string, nullable: true }
+ *                     totalValueAud: { type: string, nullable: true }
+ *                     holdings:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         required: [assetId, symbol, quantity, positionCount, localCurrency, unitPriceLocal, unitPriceSource, quoteObservation, fxRateToAud, fxSource, fxObservation, valueAud]
+ *                         properties:
+ *                           assetId: { type: string }
+ *                           symbol: { type: string }
+ *                           quantity: { type: string }
+ *                           positionCount: { type: integer }
+ *                           localCurrency: { type: string }
+ *                           unitPriceLocal: { type: string, nullable: true }
+ *                           unitPriceSource: { type: string, nullable: true, enum: [FMP, YAHOO, KRAKEN, YAHOO_FALLBACK, CRYPTO_PROVIDERS] }
+ *                           quoteObservation:
+ *                             type: object
+ *                             nullable: true
+ *                             description: Dated last-trade provenance, not an official ASX close. Only CURRENT observations can be used. Converted holdings round half-up to 12 decimal places. ASX observations additionally include sessionDate, providerMarketState and calendarVersion.
+ *                             required: [symbol, currency, exchange, source, sourceUrl, price, observedAt, retrievedAt, freshness]
+ *                             properties:
+ *                               symbol: { type: string }
+ *                               currency: { type: string, enum: [AUD, USD] }
+ *                               exchange: { type: string, enum: [ASX, KRAKEN] }
+ *                               source: { type: string, enum: [YAHOO, KRAKEN] }
+ *                               sourceUrl: { type: string, format: uri }
+ *                               price: { type: string }
+ *                               observedAt: { type: string, format: date-time }
+ *                               retrievedAt: { type: string, format: date-time }
+ *                               sessionDate: { type: string, format: date }
+ *                               providerMarketState: { type: string }
+ *                               freshness: { type: string, enum: [CURRENT, STALE, SESSION_CLOSE_UNVERIFIED, MARKET_TRANSITION, CALENDAR_UNAVAILABLE] }
+ *                               calendarVersion: { type: string, enum: [asx-cash-2026-2027-v1] }
+ *                           fxRateToAud: { type: string, nullable: true }
+ *                           fxSource: { type: string, nullable: true, enum: [IDENTITY, RBA, FMP_FALLBACK, YAHOO_FALLBACK] }
+ *                           fxObservation:
+ *                             type: object
+ *                             nullable: true
+ *                             description: Dated RBA provenance retained even when stale or outside verified calendar coverage. Only CURRENT observations permit conversion.
+ *                             required: [currency, source, sourceUrl, observationDate, retrievedAt, foreignUnitsPerAud, rateToAud, ageBusinessDays, freshness, calendarVersion]
+ *                             properties:
+ *                               currency: { type: string }
+ *                               source: { type: string, enum: [RBA] }
+ *                               sourceUrl: { type: string, format: uri }
+ *                               observationDate: { type: string, format: date }
+ *                               retrievedAt: { type: string, format: date-time }
+ *                               foreignUnitsPerAud: { type: string }
+ *                               rateToAud: { type: string }
+ *                               ageBusinessDays: { type: integer, nullable: true }
+ *                               freshness: { type: string, enum: [CURRENT, STALE, CALENDAR_UNAVAILABLE] }
+ *                               calendarVersion: { type: string, enum: [rba-nsw-2026-2027-v1] }
+ *                           valueAud: { type: string, nullable: true }
+ *                     cash:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         required: [currency, endingAmount, fxRateToAud, fxSource, valueAud, fxObservation]
+ *                         properties:
+ *                           currency: { type: string }
+ *                           endingAmount: { type: string }
+ *                           fxRateToAud: { type: string, nullable: true }
+ *                           fxSource: { type: string, nullable: true, enum: [IDENTITY, RBA, FMP_FALLBACK, YAHOO_FALLBACK] }
+ *                           valueAud: { type: string, nullable: true }
+ *                           fxObservation:
+ *                             type: object
+ *                             nullable: true
+ *                             description: Dated RBA provenance retained even when stale or outside verified calendar coverage. Only CURRENT observations permit conversion; rates and converted cash round half-up to 12 decimal places.
+ *                             required: [currency, source, sourceUrl, observationDate, retrievedAt, foreignUnitsPerAud, rateToAud, ageBusinessDays, freshness, calendarVersion]
+ *                             properties:
+ *                               currency: { type: string }
+ *                               source: { type: string, enum: [RBA] }
+ *                               sourceUrl: { type: string, format: uri }
+ *                               observationDate: { type: string, format: date }
+ *                               retrievedAt: { type: string, format: date-time }
+ *                               foreignUnitsPerAud: { type: string }
+ *                               rateToAud: { type: string }
+ *                               ageBusinessDays: { type: integer, nullable: true }
+ *                               freshness: { type: string, enum: [CURRENT, STALE, CALENDAR_UNAVAILABLE] }
+ *                               calendarVersion: { type: string, enum: [rba-nsw-2026-2027-v1] }
+ *                     issues:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         required: [code, sourceId, message]
+ *                         properties:
+ *                           code: { type: string, enum: [CASH_NOT_FUNDED, QUOTE_UNAVAILABLE, FX_UNAVAILABLE, FX_STALE, FX_CALENDAR_UNAVAILABLE] }
+ *                           sourceId: { type: string, nullable: true }
+ *                           message: { type: string }
+ *       401:
+ *         description: Authentication required.
+ *       404:
+ *         description: Owned account not found.
+ *       409:
+ *         description: Account is demo, archived, legacy, its source/cash review is incomplete, or its snapshot changed while fetching market observations.
+ */
+router.get(
+  '/:id/valuation',
+  [param('id').isString().trim().notEmpty(), handleValidationErrors],
+  asyncHandler(async (req: Request, res: Response) => {
+    res.set('Cache-Control', 'no-store')
+    res.json({
+      success: true,
+      data: await readLiveAccountValuation(req.user!.userId, req.params.id),
+    })
+  })
+)
 
 /**
  * @swagger

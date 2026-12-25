@@ -1,5 +1,5 @@
 import YahooFinance from 'yahoo-finance2'
-import { getHistoricalPrices } from './fmp-client.js'
+import { getHistoricalPrices } from './optional/fmp-advanced-client.js'
 import { AccountingDecimal } from './accounting-values.js'
 
 interface DailyBar {

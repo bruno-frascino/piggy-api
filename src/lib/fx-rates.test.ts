@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { findUniqueMock, upsertMock, mockHistorical, fmpHistoricalMock } =
   vi.hoisted(() => ({
@@ -25,7 +25,7 @@ vi.mock('yahoo-finance2', () => {
   }
 })
 
-vi.mock('./fmp-client.js', () => ({
+vi.mock('./optional/fmp-advanced-client.js', () => ({
   getHistoricalPrices: fmpHistoricalMock,
 }))
 
@@ -63,6 +63,190 @@ beforeEach(() => {
       ok: true,
       text: () => Promise.resolve(SAMPLE_CSV),
     })
+  )
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+describe('dated valuation RBA observations', () => {
+  function rbaRows(...rows: string[]) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        text: async () =>
+          [
+            'Units,USD,Index,EUR',
+            'Series ID,FXRUSD,FXRTWI,FXREUR',
+            ...rows,
+          ].join('\n'),
+      })
+    )
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-23T06:00:00Z'))
+  })
+
+  it('returns the actual observation date and decimal inversion without touching the tax cache', async () => {
+    rbaRows('20-Nov-2026,0.6666,62.1,0.56', '24-Nov-2026,0.99,62.1,0.8')
+    findUniqueMock.mockResolvedValue({ rateToAud: 9, source: 'RBA' })
+    const { getValuationFxObservationToAud } = await loadModule()
+    const observation = await getValuationFxObservationToAud('USD', new Date())
+    expect(observation).toMatchObject({
+      source: 'RBA',
+      observationDate: '2026-11-20',
+      foreignUnitsPerAud: '0.6666',
+      rateToAud: '1.500150015002',
+      ageBusinessDays: 1,
+      freshness: 'CURRENT',
+      retrievedAt: '2026-11-23T06:00:00.000Z',
+    })
+    expect(findUniqueMock).not.toHaveBeenCalled()
+    expect(upsertMock).not.toHaveBeenCalled()
+    expect(fmpHistoricalMock).not.toHaveBeenCalled()
+    expect(mockHistorical).not.toHaveBeenCalled()
+  })
+
+  it('preserves cached retrieval time and never relabels an old observation as today', async () => {
+    rbaRows('20-Nov-2026,0.6666,62.1,0.56')
+    const { getValuationFxObservationToAud } = await loadModule()
+    const first = await getValuationFxObservationToAud('USD', new Date())
+    vi.setSystemTime(new Date('2026-11-23T06:30:00Z'))
+    const second = await getValuationFxObservationToAud('USD', new Date())
+    expect(second.retrievedAt).toBe(first.retrievedAt)
+    expect(second.observationDate).toBe('2026-11-20')
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['18-Nov-2026', 3, 'CURRENT'],
+    ['17-Nov-2026', 4, 'STALE'],
+  ])(
+    'checks the three-business-day threshold for %s',
+    async (date, age, freshness) => {
+      rbaRows(`${date},0.6666,62.1,0.56`)
+      const { getValuationFxObservationToAud } = await loadModule()
+      expect(
+        await getValuationFxObservationToAud('USD', new Date())
+      ).toMatchObject({
+        ageBusinessDays: age,
+        freshness,
+      })
+    }
+  )
+
+  it.each([
+    ['2026-11-22T23:30:00Z', '20-Nov-2026', '23-Nov-2026', '2026-11-20'],
+    ['2026-07-19T23:30:00Z', '17-Jul-2026', '20-Jul-2026', '2026-07-17'],
+  ])(
+    'excludes pre-fixing data across UTC/Sydney dates and DST at %s',
+    async (now, previous, today, expected) => {
+      vi.setSystemTime(new Date(now))
+      rbaRows(`${previous},0.6666,62.1,0.56`, `${today},0.75,62.1,0.57`)
+      const { getValuationFxObservationToAud } = await loadModule()
+      expect(
+        (await getValuationFxObservationToAud('USD', new Date()))
+          .observationDate
+      ).toBe(expected)
+    }
+  )
+
+  it('accepts a verified same-day observation at the Sydney fixing boundary', async () => {
+    vi.setSystemTime(new Date('2026-11-23T05:00:00Z'))
+    rbaRows('23-Nov-2026,0.6666,62.1,0.56')
+    const { getValuationFxObservationToAud } = await loadModule()
+    expect(
+      await getValuationFxObservationToAud('USD', new Date())
+    ).toMatchObject({
+      observationDate: '2026-11-23',
+      ageBusinessDays: 0,
+      freshness: 'CURRENT',
+    })
+  })
+
+  it('does not turn an unrepresentable inverse into a zero FX rate', async () => {
+    rbaRows('20-Nov-2026,999999999999999999,62.1,0.56')
+    const { getValuationFxObservationToAud } = await loadModule()
+    await expect(
+      getValuationFxObservationToAud('USD', new Date())
+    ).rejects.toThrow(/positive valuation rate/)
+  })
+
+  it('marks observation ranges outside verified holiday coverage unavailable', async () => {
+    vi.setSystemTime(new Date('2028-01-03T06:00:00Z'))
+    rbaRows('31-Dec-2027,0.6666,62.1,0.56')
+    const { getValuationFxObservationToAud } = await loadModule()
+    expect(
+      await getValuationFxObservationToAud('USD', new Date())
+    ).toMatchObject({
+      freshness: 'CALENDAR_UNAVAILABLE',
+      ageBusinessDays: null,
+    })
+  })
+
+  it.each(['0', '-1', 'NaN', 'Infinity', ''])(
+    'does not accept invalid observed rates: %s',
+    async (rate) => {
+      rbaRows(`20-Nov-2026,${rate},62.1,0.56`)
+      const { getValuationFxObservationToAud } = await loadModule()
+      await expect(
+        getValuationFxObservationToAud('USD', new Date())
+      ).rejects.toThrow(/No valid dated RBA observation/)
+    }
+  )
+
+  it('retains stale observation metadata even beyond the tax helper lookback window', async () => {
+    rbaRows('09-Nov-2026,0.6666,62.1,0.56')
+    const { getValuationFxObservationToAud } = await loadModule()
+    expect(
+      await getValuationFxObservationToAud('USD', new Date())
+    ).toMatchObject({
+      observationDate: '2026-11-09',
+      ageBusinessDays: 10,
+      freshness: 'STALE',
+    })
+  })
+
+  it('reports provider and currency unavailability rather than falling back to undated rates', async () => {
+    rbaRows('20-Nov-2026,0.6666,62.1,0.56')
+    const { getValuationFxObservationToAud, ValuationFxUnavailableError } =
+      await loadModule()
+    await expect(
+      getValuationFxObservationToAud('BRL', new Date())
+    ).rejects.toBeInstanceOf(ValuationFxUnavailableError)
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('timeout')))
+    const fresh = await loadModule()
+    await expect(
+      fresh.getValuationFxObservationToAud('USD', new Date())
+    ).rejects.toBeInstanceOf(fresh.ValuationFxUnavailableError)
+    expect(mockHistorical).not.toHaveBeenCalled()
+    expect(fmpHistoricalMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    'Units,USD,Index,EUR\nSeries ID,FXREUR,FXRTWI,FXRUSD\n20-Nov-2026,0.6666,62.1,0.56',
+    'Units,USD,USD,EUR\nSeries ID,FXRUSD,FXRUSD,FXREUR\n20-Nov-2026,0.6666,62.1,0.56',
+    'Units,USD,Index,EUR\nSeries ID,FXRUSD,FXRTWI,FXREUR\n20-Nov-2026,0.6666,62.1',
+    'Units,USD,Index,EUR\nSeries ID,FXRUSD,FXRTWI,FXREUR\n20-Nov-2026,0.6666,62.1,0.56\n20-Nov-2026,0.9,62.1,0.56',
+  ])(
+    'rejects ambiguous currency identity or malformed observation rows',
+    async (csv) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, text: async () => csv })
+      )
+      const { getValuationFxObservationToAud, ValuationFxUnavailableError } =
+        await loadModule()
+      await expect(
+        getValuationFxObservationToAud('USD', new Date())
+      ).rejects.toBeInstanceOf(ValuationFxUnavailableError)
+    }
   )
 })
 
@@ -131,6 +315,7 @@ describe('getHistoricalFxRateToAud', () => {
   })
 
   it('uses FMP before Yahoo Finance when RBA fetch fails', async () => {
+    vi.stubEnv('FMP_ADVANCED_FEATURES_ENABLED', 'true')
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }))
     const { getHistoricalFxRateToAud } = await loadModule()
     findUniqueMock.mockResolvedValue(null)

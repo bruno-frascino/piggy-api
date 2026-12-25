@@ -15,6 +15,7 @@ const {
   snapshotCountMock,
   queryRawMock,
   cashLedgerFindUniqueMock,
+  valuationMock,
 } = vi.hoisted(() => ({
   findManyMock: vi.fn(),
   findUniqueMock: vi.fn(),
@@ -27,6 +28,7 @@ const {
   snapshotCountMock: vi.fn(),
   queryRawMock: vi.fn(),
   cashLedgerFindUniqueMock: vi.fn(),
+  valuationMock: vi.fn(),
 }))
 
 vi.mock('../middleware/auth.js', () => ({
@@ -34,6 +36,10 @@ vi.mock('../middleware/auth.js', () => ({
     req.user = { userId: 'u_1', email: 'alice@example.com' }
     next()
   },
+}))
+
+vi.mock('../lib/account-valuation.js', () => ({
+  readLiveAccountValuation: valuationMock,
 }))
 
 vi.mock('../lib/prisma.js', () => {
@@ -97,6 +103,52 @@ describe('accounts controller', () => {
     snapshotCountMock.mockResolvedValue(12)
     queryRawMock.mockResolvedValue([{ id: 'a1' }])
     cashLedgerFindUniqueMock.mockResolvedValue(null)
+  })
+
+  it('returns an uncached account valuation', async () => {
+    valuationMock.mockResolvedValue({
+      accountId: 'a1',
+      reportingCurrency: 'AUD',
+      valuationDate: '2026-11-23',
+      checkedAt: '2026-11-23T01:00:00Z',
+      methodologyVersion: 'aud-live-account-valuation-v1',
+      completeness: 'COMPLETE',
+      holdings: [],
+      cash: [],
+      totalHoldingsAud: '0',
+      totalCashAud: '0',
+      totalValueAud: '0',
+      issues: [],
+      sourceFingerprint: 'a'.repeat(64),
+    })
+
+    const response = await request(createApp())
+      .get('/api/accounts/a1/valuation')
+      .set('Authorization', 'Bearer test')
+      .expect(200)
+
+    expect(response.headers['cache-control']).toBe('no-store')
+    expect(response.body.data.checkedAt).toBe('2026-11-23T01:00:00Z')
+    expect(valuationMock).toHaveBeenCalledWith('u_1', 'a1')
+  })
+
+  it('surfaces incomplete source review as a conflict', async () => {
+    valuationMock.mockRejectedValue(
+      Object.assign(
+        new Error(
+          'Current account source and cash history must be complete before valuation'
+        ),
+        {
+          name: 'Accounting Conflict',
+          status: 409,
+        }
+      )
+    )
+    const response = await request(createApp()).get(
+      '/api/accounts/a1/valuation'
+    )
+    expect(response.status).toBe(409)
+    expect(response.body.error).toBe('Accounting Conflict')
   })
 
   it('lists accounts for authenticated user', async () => {

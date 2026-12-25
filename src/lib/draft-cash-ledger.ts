@@ -3036,7 +3036,7 @@ function getOpeningSnapshotDate(statement: {
   return snapshot.asOfDate
 }
 
-async function readLiveCashState(
+export async function readLiveCashState(
   db: DraftCashTransaction,
   userId: string,
   accountId: string,
@@ -7324,6 +7324,68 @@ function summarizeCashCommand(command: CashCommand | null) {
   return { ...common, consideration: command.consideration, fees: command.fees }
 }
 
+export async function reviewLiveCashSource(
+  db: DraftCashTransaction,
+  userId: string,
+  accountId: string,
+  state: Awaited<ReturnType<typeof readLiveCashState>>
+) {
+  const currentSource = await readAccountOpeningPreview(
+    db,
+    userId,
+    accountId,
+    state.opening,
+    new Date(`${state.sourceObservationDate}T01:00:00Z`)
+  )
+  const sourceReviewIssues = currentSource.issues.filter(
+    (issue) =>
+      ![
+        'CASH_HISTORY_NOT_VERIFIED',
+        'FUNDING_GAP',
+        'INTRADAY_ORDER_UNVERIFIED',
+        'CLOSED_ACCOUNT',
+      ].includes(issue.code)
+  )
+  const unsupportedCodes = new Set([
+    'UNSUPPORTED_TRANSACTION',
+    'UNSUPPORTED_SHORT',
+    'STAKING_INCOME_UNSUPPORTED',
+    'IMPORT_CASH_CURRENCY_UNVERIFIED',
+    'IMPORT_RECONCILIATION',
+    'SPLIT_REPLAY_UNSUPPORTED',
+  ])
+  const unsupportedEvents = [
+    ...state.unsupportedEvents,
+    ...sourceReviewIssues.flatMap((issue) =>
+      unsupportedCodes.has(issue.code)
+        ? [
+            {
+              code: issue.code,
+              sourceId: issue.sourceId,
+              message: issue.message,
+            },
+          ]
+        : []
+    ),
+  ]
+  const sourceIsCurrent =
+    currentSource.sourceFingerprint === state.acceptedFingerprint
+  const cashCompleteness =
+    state.account.status === 'ACTIVE' &&
+    sourceIsCurrent &&
+    unsupportedEvents.length === 0 &&
+    !sourceReviewIssues.some((issue) => issue.severity === 'BLOCKING')
+      ? 'COMPLETE'
+      : 'INCOMPLETE'
+  return {
+    currentSource,
+    sourceReviewIssues,
+    unsupportedEvents,
+    sourceIsCurrent,
+    cashCompleteness,
+  }
+}
+
 export async function readLiveCapitalOperations(
   userId: string,
   accountId: string,
@@ -7349,44 +7411,12 @@ export async function readLiveCapitalOperations(
         ...state.liveCommands,
       ]
       const replay = replayCashLedger(accountId, state.opening, commands, now)
-      const currentSource = await readAccountOpeningPreview(
-        db,
-        userId,
-        accountId,
-        state.opening,
-        new Date(`${state.sourceObservationDate}T01:00:00Z`)
-      )
-      const sourceReviewIssues = currentSource.issues.filter(
-        (issue) =>
-          ![
-            'CASH_HISTORY_NOT_VERIFIED',
-            'FUNDING_GAP',
-            'INTRADAY_ORDER_UNVERIFIED',
-            'CLOSED_ACCOUNT',
-          ].includes(issue.code)
-      )
-      const unsupportedCodes = new Set([
-        'UNSUPPORTED_TRANSACTION',
-        'UNSUPPORTED_SHORT',
-        'STAKING_INCOME_UNSUPPORTED',
-        'IMPORT_CASH_CURRENCY_UNVERIFIED',
-        'IMPORT_RECONCILIATION',
-        'SPLIT_REPLAY_UNSUPPORTED',
-      ])
-      const unsupportedEvents = [
-        ...state.unsupportedEvents,
-        ...sourceReviewIssues.flatMap((issue) =>
-          unsupportedCodes.has(issue.code)
-            ? [
-                {
-                  code: issue.code,
-                  sourceId: issue.sourceId,
-                  message: issue.message,
-                },
-              ]
-            : []
-        ),
-      ]
+      const {
+        currentSource,
+        sourceReviewIssues,
+        unsupportedEvents,
+        cashCompleteness,
+      } = await reviewLiveCashSource(db, userId, accountId, state)
       const evidenceRows = await db.draftCashEvidence.findMany({
         where: { statementId: state.statement.id },
         orderBy: [{ asOfDate: 'desc' }, { recordedAt: 'desc' }],
@@ -7698,13 +7728,7 @@ export async function readLiveCapitalOperations(
               ? null
               : currentSource.sourceFingerprint,
         },
-        cashCompleteness:
-          state.account.status === 'ACTIVE' &&
-          currentSource.sourceFingerprint === state.acceptedFingerprint &&
-          unsupportedEvents.length === 0 &&
-          !sourceReviewIssues.some((issue) => issue.severity === 'BLOCKING')
-            ? 'COMPLETE'
-            : 'INCOMPLETE',
+        cashCompleteness,
         unsupportedEvents,
         sourceReviewIssues,
         evidence,

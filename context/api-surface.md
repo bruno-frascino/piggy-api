@@ -4,24 +4,24 @@
 
 | Method | Path | Auth | Validators | Location |
 | ------ | ---- | ---- | ---------- | -------- |
-| GET | `/api/accounts` | 🔒 | query | [src/controllers/accounts.ts:160](../src/controllers/accounts.ts#L160) |
-| POST | `/api/accounts` | 🔒 | body ×2 | [src/controllers/accounts.ts:218](../src/controllers/accounts.ts#L218) |
-| DELETE | `/api/accounts/:id` | 🔒 | param | [src/controllers/accounts.ts:434](../src/controllers/accounts.ts#L434) |
-| PATCH | `/api/accounts/:id` | 🔒 | param, body | [src/controllers/accounts.ts:375](../src/controllers/accounts.ts#L375) |
+| GET | `/api/accounts` | 🔒 | query | [src/controllers/accounts.ts:304](../src/controllers/accounts.ts#L304) |
+| POST | `/api/accounts` | 🔒 | body ×2 | [src/controllers/accounts.ts:362](../src/controllers/accounts.ts#L362) |
+| DELETE | `/api/accounts/:id` | 🔒 | param | [src/controllers/accounts.ts:578](../src/controllers/accounts.ts#L578) |
+| PATCH | `/api/accounts/:id` | 🔒 | param, body | [src/controllers/accounts.ts:519](../src/controllers/accounts.ts#L519) |
 | GET | `/api/accounts/:id/cash-operations` | 🔒 | param, query ×2 | [src/controllers/account-trades.ts:1502](../src/controllers/account-trades.ts#L1502) |
 | POST | `/api/accounts/:id/cash-operations` | 🔒 | param, body ×7 | [src/controllers/account-trades.ts:1152](../src/controllers/account-trades.ts#L1152) |
 | POST | `/api/accounts/:id/cash-operations/:operationId/corrections` | 🔒 | param ×2, body ×6 | [src/controllers/account-trades.ts:1597](../src/controllers/account-trades.ts#L1597) |
 | POST | `/api/accounts/:id/cash-transfers` | 🔒 | param, body ×9 | [src/controllers/account-trades.ts:886](../src/controllers/account-trades.ts#L886) |
 | GET | `/api/accounts/:id/cash-transfers/:operationId/corrections` | 🔒 | param ×2 | [src/controllers/account-trades.ts:681](../src/controllers/account-trades.ts#L681) |
 | POST | `/api/accounts/:id/cash-transfers/:operationId/corrections` | 🔒 | param ×2, body ×9 | [src/controllers/account-trades.ts:733](../src/controllers/account-trades.ts#L733) |
-| POST | `/api/accounts/:id/close` | 🔒 | param | [src/controllers/accounts.ts:287](../src/controllers/accounts.ts#L287) |
+| POST | `/api/accounts/:id/close` | 🔒 | param | [src/controllers/accounts.ts:431](../src/controllers/accounts.ts#L431) |
 | POST | `/api/accounts/:id/fx-conversions` | 🔒 | param, body ×9 | [src/controllers/account-trades.ts:570](../src/controllers/account-trades.ts#L570) |
 | GET | `/api/accounts/:id/fx-conversions/:operationId/corrections` | 🔒 | param ×2 | [src/controllers/account-trades.ts:409](../src/controllers/account-trades.ts#L409) |
 | POST | `/api/accounts/:id/fx-conversions/:operationId/corrections` | 🔒 | param ×2, body ×6 | [src/controllers/account-trades.ts:461](../src/controllers/account-trades.ts#L461) |
 | POST | `/api/accounts/:id/imported-executions/:eventId/corrections` | 🔒 | param ×2, body ×8 | [src/controllers/account-trades.ts:1907](../src/controllers/account-trades.ts#L1907) |
 | POST | `/api/accounts/:id/income-receipts` | 🔒 | param, body ×12 | [src/controllers/account-trades.ts:1227](../src/controllers/account-trades.ts#L1227) |
 | POST | `/api/accounts/:id/income-receipts/:operationId/corrections` | 🔒 | param ×2, body ×6 | [src/controllers/account-trades.ts:1311](../src/controllers/account-trades.ts#L1311) |
-| POST | `/api/accounts/:id/opening-preview` | 🔒 | param, body ×2 | [src/controllers/accounts.ts:126](../src/controllers/accounts.ts#L126) |
+| POST | `/api/accounts/:id/opening-preview` | 🔒 | param, body ×2 | [src/controllers/accounts.ts:270](../src/controllers/accounts.ts#L270) |
 | GET | `/api/accounts/:id/opening-statements` | 🔒 | param, query | [src/controllers/opening-statements.ts:195](../src/controllers/opening-statements.ts#L195) |
 | POST | `/api/accounts/:id/opening-statements` | 🔒 | param, body ×3 | [src/controllers/opening-statements.ts:133](../src/controllers/opening-statements.ts#L133) |
 | POST | `/api/accounts/:id/opening-statements/:statementId/cash-evidence` | 🔒 | param ×2, body ×8 | [src/controllers/opening-statements.ts:408](../src/controllers/opening-statements.ts#L408) |
@@ -38,7 +38,7 @@
 | POST | `/api/accounts/:id/reinvestments` | 🔒 | param, body ×5,  ×3 | [src/controllers/account-trades.ts:281](../src/controllers/account-trades.ts#L281) |
 | GET | `/api/accounts/:id/reinvestments/:operationId/corrections` | 🔒 | param ×2 | [src/controllers/account-trades.ts:116](../src/controllers/account-trades.ts#L116) |
 | POST | `/api/accounts/:id/reinvestments/:operationId/corrections` | 🔒 | param ×2, body ×7 | [src/controllers/account-trades.ts:168](../src/controllers/account-trades.ts#L168) |
-| POST | `/api/accounts/:id/reopen` | 🔒 | param | [src/controllers/accounts.ts:321](../src/controllers/accounts.ts#L321) |
+| POST | `/api/accounts/:id/reopen` | 🔒 | param | [src/controllers/accounts.ts:465](../src/controllers/accounts.ts#L465) |
 | GET | `/api/accounts/:id/splits` | 🔒 | param, query ×2 | [src/controllers/account-trades.ts:2173](../src/controllers/account-trades.ts#L2173) |
 | POST | `/api/accounts/:id/splits` | 🔒 | param, body ×7 | [src/controllers/account-trades.ts:2146](../src/controllers/account-trades.ts#L2146) |
 | POST | `/api/accounts/:id/splits/:actionId/reversal` | 🔒 | param ×2, body ×6 | [src/controllers/account-trades.ts:2229](../src/controllers/account-trades.ts#L2229) |
@@ -48,6 +48,7 @@
 | POST | `/api/accounts/:id/trades/:transactionId/corrections` | 🔒 | param ×2, body ×8 | [src/controllers/account-trades.ts:1699](../src/controllers/account-trades.ts#L1699) |
 | POST | `/api/accounts/:id/trades/:transactionId/voids` | 🔒 | param ×2, body ×4 | [src/controllers/account-trades.ts:1987](../src/controllers/account-trades.ts#L1987) |
 | GET | `/api/accounts/:id/trades/voids` | 🔒 | param, query ×2 | [src/controllers/account-trades.ts:2078](../src/controllers/account-trades.ts#L2078) |
+| GET | `/api/accounts/:id/valuation` | 🔒 | param | [src/controllers/accounts.ts:153](../src/controllers/accounts.ts#L153) |
 | POST | `/api/auth/forgot-password` | — | forgotPasswordLimiter, body | [src/controllers/auth.ts:554](../src/controllers/auth.ts#L554) |
 | POST | `/api/auth/login` | — | — | [src/controllers/auth.ts:225](../src/controllers/auth.ts#L225) |
 | POST | `/api/auth/logout` | 🔒 | — | [src/controllers/auth.ts:494](../src/controllers/auth.ts#L494) |

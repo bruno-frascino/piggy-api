@@ -1,6 +1,13 @@
 import YahooFinance from 'yahoo-finance2'
 import { prisma } from './prisma.js'
-import { getHistoricalPrices } from './fmp-client.js'
+import { getHistoricalPrices } from './optional/fmp-advanced-client.js'
+import { AccountingDecimal, isAccountingDate } from './accounting-values.js'
+import { sydneyCalendarDate } from './accounting-preview.js'
+import {
+  isRbaPublicationDay,
+  rbaBusinessDaysBetween,
+  RBA_CALENDAR_VERSION,
+} from './rba-publication-calendar.js'
 
 const RBA_CSV_URL =
   'https://www.rba.gov.au/statistics/tables/csv/f11.1-data.csv'
@@ -23,10 +30,13 @@ const MONTHS: Record<string, string> = {
 }
 
 interface RbaRateTable {
+  retrievedAt: string
   // currency code -> index into each data row's value array (date column excluded)
   currencyToColumnIndex: Map<string, number>
   // ISO date (YYYY-MM-DD) -> raw string values for that row (date column excluded)
   ratesByDate: Map<string, string[]>
+  valuationCurrencyToColumnIndex: Map<string, number>
+  valuationRatesByDate: Map<string, string[]>
 }
 
 let cachedRbaTable: { table: RbaRateTable; fetchedAt: number } | null = null
@@ -65,7 +75,9 @@ async function fetchRbaTable(): Promise<RbaRateTable | null> {
 
   let text: string
   try {
-    const response = await fetch(RBA_CSV_URL)
+    const response = await fetch(RBA_CSV_URL, {
+      signal: globalThis.AbortSignal.timeout(5000),
+    })
     if (!response.ok) return null
     text = await response.text()
   } catch {
@@ -78,15 +90,30 @@ async function fetchRbaTable(): Promise<RbaRateTable | null> {
   if (!unitsLine || seriesIdLineIndex === -1) return null
 
   const units = unitsLine.split(',').map((u) => u.trim())
+  const seriesIds = lines[seriesIdLineIndex].split(',').map((id) => id.trim())
   const currencyToColumnIndex = new Map<string, number>()
+  const valuationCurrencyToColumnIndex = new Map<string, number>()
+  const unambiguousHeaders =
+    lines.filter((line) => line.startsWith('Units,')).length === 1 &&
+    lines.filter((line) => line.startsWith('Series ID,')).length === 1 &&
+    units.length === seriesIds.length
   for (let i = 1; i < units.length; i++) {
     const code = units[i]
     if (code && code !== 'Index') {
       currencyToColumnIndex.set(code.toUpperCase(), i - 1)
+      if (
+        unambiguousHeaders &&
+        /^[A-Z]{3}$/.test(code) &&
+        seriesIds[i] === `FXR${code}` &&
+        units.filter((unit) => unit === code).length === 1
+      )
+        valuationCurrencyToColumnIndex.set(code, i - 1)
     }
   }
 
   const ratesByDate = new Map<string, string[]>()
+  const valuationRatesByDate = new Map<string, string[]>()
+  const invalidValuationDates = new Set<string>()
   for (let i = seriesIdLineIndex + 1; i < lines.length; i++) {
     const line = lines[i].trim()
     if (!line) continue
@@ -94,9 +121,26 @@ async function fetchRbaTable(): Promise<RbaRateTable | null> {
     const iso = parseRbaDate(cells[0])
     if (!iso) continue
     ratesByDate.set(iso, cells.slice(1))
+    if (
+      !isAccountingDate(iso) ||
+      cells.length !== units.length ||
+      valuationRatesByDate.has(iso) ||
+      invalidValuationDates.has(iso)
+    ) {
+      valuationRatesByDate.delete(iso)
+      invalidValuationDates.add(iso)
+    } else {
+      valuationRatesByDate.set(iso, cells.slice(1))
+    }
   }
 
-  const table: RbaRateTable = { currencyToColumnIndex, ratesByDate }
+  const table: RbaRateTable = {
+    currencyToColumnIndex,
+    ratesByDate,
+    valuationCurrencyToColumnIndex,
+    valuationRatesByDate,
+    retrievedAt: new Date().toISOString(),
+  }
   cachedRbaTable = { table, fetchedAt: Date.now() }
   return table
 }
@@ -211,6 +255,105 @@ export interface FxRateResult {
   /** Multiply a foreign-currency amount by this to get AUD. */
   rate: number
   source: 'RBA' | 'FMP_FALLBACK' | 'YAHOO_FALLBACK'
+}
+
+export class ValuationFxUnavailableError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'Valuation FX Unavailable'
+  }
+}
+
+export interface ValuationFxObservation {
+  currency: string
+  source: 'RBA'
+  sourceUrl: string
+  observationDate: string
+  retrievedAt: string
+  foreignUnitsPerAud: string
+  rateToAud: string
+  ageBusinessDays: number | null
+  freshness: 'CURRENT' | 'STALE' | 'CALENDAR_UNAVAILABLE'
+  calendarVersion: typeof RBA_CALENDAR_VERSION
+}
+
+export async function getValuationFxObservationToAud(
+  currency: string,
+  now: Date
+): Promise<ValuationFxObservation> {
+  if (
+    !/^[A-Z]{3}$/.test(currency) ||
+    currency === 'AUD' ||
+    !Number.isFinite(now.getTime())
+  )
+    throw new Error('Invalid valuation FX currency or timestamp')
+  const table = await fetchRbaTable()
+  const column = table?.valuationCurrencyToColumnIndex.get(currency)
+  if (!table || column === undefined)
+    throw new ValuationFxUnavailableError(
+      `A dated RBA observation is unavailable for ${currency}.`
+    )
+
+  const asOfDate = sydneyCalendarDate(now)
+  const cursor = new Date(asOfDate)
+  const sydneyHour = Number(
+    new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Sydney',
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(now)
+  )
+  // Today's indicative fixing must not be used before the 4pm Sydney observation.
+  if (sydneyHour < 16) cursor.setUTCDate(cursor.getUTCDate() - 1)
+  const latestPermittedDate = toIsoDate(cursor)
+  const observationDates = [...table.valuationRatesByDate.keys()]
+    .filter((date) => date <= latestPermittedDate)
+    .sort()
+    .reverse()
+  for (const observationDate of observationDates) {
+    const raw = table.valuationRatesByDate
+      .get(observationDate)
+      ?.[column]?.trim()
+    if (
+      raw &&
+      /^\d+(?:\.\d+)?$/.test(raw) &&
+      isAccountingDate(observationDate)
+    ) {
+      const value = new AccountingDecimal(raw)
+      const publicationDay = isRbaPublicationDay(observationDate)
+      if (value.isFinite() && value.gt(0) && publicationDay !== false) {
+        const inverse = new AccountingDecimal(1).div(value).toDecimalPlaces(12)
+        if (!inverse.isFinite() || !inverse.gt(0))
+          throw new ValuationFxUnavailableError(
+            `The RBA inverse for ${currency} cannot be represented as a positive valuation rate.`
+          )
+        const ageBusinessDays = rbaBusinessDaysBetween(
+          observationDate,
+          asOfDate
+        )
+        return {
+          currency,
+          source: 'RBA',
+          sourceUrl: RBA_CSV_URL,
+          observationDate,
+          retrievedAt: table.retrievedAt,
+          foreignUnitsPerAud: raw,
+          rateToAud: inverse.toFixed(12),
+          ageBusinessDays,
+          freshness:
+            ageBusinessDays === null
+              ? 'CALENDAR_UNAVAILABLE'
+              : ageBusinessDays <= 3
+                ? 'CURRENT'
+                : 'STALE',
+          calendarVersion: RBA_CALENDAR_VERSION,
+        }
+      }
+    }
+  }
+  throw new ValuationFxUnavailableError(
+    `No valid dated RBA observation is available for ${currency}.`
+  )
 }
 
 /**

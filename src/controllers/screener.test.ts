@@ -52,14 +52,23 @@ vi.mock('../lib/fmp-client.js', async () => {
   )
   return {
     ...actual,
-    screenStocks: screenStocksMock,
     searchSymbol: searchSymbolMock,
+  }
+})
+
+vi.mock('../lib/optional/fmp-advanced-client.js', async () => {
+  const actual = await vi.importActual<
+    typeof import('../lib/optional/fmp-advanced-client.js')
+  >('../lib/optional/fmp-advanced-client.js')
+  return {
+    ...actual,
+    screenStocks: screenStocksMock,
     getDividendsCalendar: getDividendsCalendarMock,
   }
 })
 
 import screenerRouter from './screener.js'
-import { FmpUnavailableError } from '../lib/fmp-client.js'
+import { FmpUnavailableError } from '../lib/fmp-http.js'
 
 function createApp() {
   const app = express()

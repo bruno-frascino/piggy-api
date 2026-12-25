@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { ValuationFxObservation } from './fx-rates.js'
 
 const enabled = process.env.RUN_ACCOUNTING_DB_TESTS === '1'
 let prisma: typeof import('./prisma.js').prisma
@@ -13,7 +14,8 @@ async function fixture(
   withImportedTrade = false,
   withIncomeHolding = false,
   extraCashBalances: { currency: string; amount: string }[] = [],
-  withSecondIncomeHolding = false
+  withSecondIncomeHolding = false,
+  withKrakenHolding: 'AUD' | 'USD' | null = null
 ) {
   if (!userId) throw new Error('Missing isolated cash fixture')
   const account = await prisma.tradingAccount.create({
@@ -26,10 +28,12 @@ async function fixture(
     if (!exchangeId) throw new Error('Missing fixture exchange')
     const asset = await prisma.asset.create({
       data: {
-        symbol: `INCOME-${randomUUID()}`,
+        symbol: withKrakenHolding
+          ? `BTC-${withKrakenHolding}`
+          : `INCOME-${randomUUID()}`,
         name: 'Disposable income receipt test asset',
         exchangeId,
-        assetType: 'EQUITY',
+        assetType: withKrakenHolding ? 'CRYPTO' : 'EQUITY',
       },
     })
     incomeAssetId = asset.id
@@ -2917,6 +2921,303 @@ describe.skipIf(!enabled)(
         },
       })
     }
+    it('values a locked cash snapshot and rejects stale or unowned sources', async () => {
+      const { readLiveAccountValuation } =
+        await import('./account-valuation.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const f = await fixture('100', false, false, true)
+      if (!f.incomeAssetId) throw new Error('Missing fixture asset')
+      await confirmCashLedger(f.accountId, f.statementId)
+      const [valuation] = await Promise.all([
+        readLiveAccountValuation(f.userId, f.accountId),
+        postAccountCapitalFlow(
+          f.userId,
+          f.accountId,
+          liveCapitalFlowInput({ amount: '5' })
+        ),
+      ])
+      const aud = valuation.cash.find((balance) => balance.currency === 'AUD')
+      expect(['100', '105']).toContain(aud?.endingAmount)
+      expect(valuation).toMatchObject({
+        completeness: 'INCOMPLETE',
+        totalValueAud: null,
+        holdings: [{ quantity: '1', valueAud: null }],
+      })
+      expect(
+        (await readLiveAccountValuation(f.userId, f.accountId)).cash
+      ).toContainEqual(
+        expect.objectContaining({ currency: 'AUD', endingAmount: '105' })
+      )
+      const otherUser = await prisma.user.create({
+        data: {
+          email: `valuation-fixture-${randomUUID()}@example.invalid`,
+          passwordHash: 'test-fixture-not-a-login',
+        },
+      })
+      try {
+        await expect(
+          readLiveAccountValuation(otherUser.id, f.accountId)
+        ).rejects.toMatchObject({ status: 404 })
+      } finally {
+        await prisma.user.delete({ where: { id: otherUser.id } })
+      }
+      const position = await prisma.position.findFirstOrThrow({
+        where: { accountId: f.accountId },
+      })
+      await prisma.position.update({
+        where: { id: position.id },
+        data: { quantity: 2 },
+      })
+      await expect(
+        readLiveAccountValuation(f.userId, f.accountId)
+      ).rejects.toMatchObject({
+        status: 409,
+      })
+    })
+    it('releases the valuation lock for FX and rejects an intervening cash-only revision', async () => {
+      const { readLiveAccountValuation } =
+        await import('./account-valuation.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const fx = await import('./fx-rates.js')
+      const f = await fixture('100', false, false, false, [
+        { currency: 'USD', amount: '20' },
+      ])
+      await confirmCashLedger(f.accountId, f.statementId)
+      const ledger = await prisma.accountCashLedger.findUniqueOrThrow({
+        where: { accountId: f.accountId },
+      })
+      const observation: ValuationFxObservation = {
+        currency: 'USD',
+        source: 'RBA',
+        sourceUrl:
+          'https://www.rba.gov.au/statistics/tables/csv/f11.1-data.csv',
+        observationDate: currentSydneyDate(),
+        retrievedAt: new Date().toISOString(),
+        foreignUnitsPerAud: '0.5',
+        rateToAud: '2',
+        ageBusinessDays: 0,
+        freshness: 'CURRENT',
+        calendarVersion: 'rba-nsw-2026-2027-v1',
+      }
+      const spy = vi.spyOn(fx, 'getValuationFxObservationToAud')
+      spy.mockResolvedValue(observation).mockImplementationOnce(async () => {
+        await postAccountCapitalFlow(
+          f.userId,
+          f.accountId,
+          liveCapitalFlowInput({ amount: '5' })
+        )
+        return observation
+      })
+      try {
+        await expect(
+          readLiveAccountValuation(f.userId, f.accountId)
+        ).rejects.toMatchObject({
+          status: 409,
+          message: /Account changed while obtaining market observations/,
+        })
+        expect(
+          (
+            await prisma.accountCashLedger.findUniqueOrThrow({
+              where: { accountId: f.accountId },
+            })
+          ).acceptedSourceFingerprint
+        ).toBe(ledger.acceptedSourceFingerprint)
+        expect(
+          await readLiveAccountValuation(f.userId, f.accountId)
+        ).toMatchObject({
+          completeness: 'COMPLETE',
+          totalCashAud: '145',
+          totalValueAud: '145',
+          cash: [
+            { currency: 'AUD', endingAmount: '105' },
+            {
+              currency: 'USD',
+              valueAud: '40.000000000000',
+              fxObservation: observation,
+            },
+          ],
+        })
+      } finally {
+        spy.mockRestore()
+      }
+    })
+    it('releases the valuation lock for an ASX quote and rejects an intervening cash-only revision', async () => {
+      if (!exchangeId) throw new Error('Missing fixture exchange')
+      const { readLiveAccountValuation } =
+        await import('./account-valuation.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const quotes = await import('./asx-valuation-quote.js')
+      const exchange = await prisma.exchange.findUniqueOrThrow({
+        where: { id: exchangeId },
+      })
+      await prisma.exchange.update({
+        where: { id: exchangeId },
+        data: { code: 'ASX' },
+      })
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-11-23T01:00:00Z'))
+      const spy = vi.spyOn(quotes, 'getAsxValuationQuote')
+      try {
+        const f = await fixture('100', false, false, true)
+        await confirmCashLedger(f.accountId, f.statementId)
+        const asset = await prisma.asset.findUniqueOrThrow({
+          where: { id: f.incomeAssetId },
+        })
+        const observation: import('./asx-valuation-quote.js').AsxQuoteObservation =
+          {
+            symbol: asset.symbol,
+            currency: 'AUD',
+            exchange: 'ASX',
+            source: 'YAHOO',
+            sourceUrl: 'https://finance.yahoo.com/',
+            price: '42.125',
+            observedAt: '2026-11-23T00:50:00Z',
+            retrievedAt: '2026-11-23T01:00:00Z',
+            sessionDate: '2026-11-23',
+            providerMarketState: 'REGULAR',
+            freshness: 'CURRENT',
+            calendarVersion: 'asx-cash-2026-2027-v1',
+          }
+        spy.mockResolvedValue(observation).mockImplementationOnce(async () => {
+          await postAccountCapitalFlow(
+            f.userId,
+            f.accountId,
+            liveCapitalFlowInput({ amount: '5' })
+          )
+          return observation
+        })
+        await expect(
+          readLiveAccountValuation(f.userId, f.accountId)
+        ).rejects.toMatchObject({
+          status: 409,
+          message: /Account changed while obtaining market observations/,
+        })
+        expect(
+          await readLiveAccountValuation(f.userId, f.accountId)
+        ).toMatchObject({
+          completeness: 'COMPLETE',
+          totalHoldingsAud: '42.125',
+          totalCashAud: '105',
+          totalValueAud: '147.125',
+          holdings: [
+            { quoteObservation: observation, valueAud: '42.125000000000' },
+          ],
+        })
+      } finally {
+        spy.mockRestore()
+        vi.useRealTimers()
+        await prisma.exchange.update({
+          where: { id: exchangeId },
+          data: { code: exchange.code },
+        })
+      }
+    })
+    it.each(['AUD', 'USD'] as const)(
+      'releases the valuation lock for a Kraken %s trade and rejects an intervening cash-only revision',
+      async (currency) => {
+        if (!exchangeId) throw new Error('Missing fixture exchange')
+        const { readLiveAccountValuation } =
+          await import('./account-valuation.js')
+        const { postAccountCapitalFlow } =
+          await import('./draft-cash-ledger.js')
+        const quotes = await import('./kraken-valuation-quote.js')
+        const fx = await import('./fx-rates.js')
+        const exchange = await prisma.exchange.findUniqueOrThrow({
+          where: { id: exchangeId },
+        })
+        await prisma.exchange.update({
+          where: { id: exchangeId },
+          data: {
+            code: currency === 'AUD' ? 'KRAKEN' : 'KRAKEN_USD',
+            currency,
+          },
+        })
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date('2026-12-11T12:00:00Z'))
+        const spy = vi.spyOn(quotes, 'getKrakenValuationQuote')
+        const fxSpy = vi.spyOn(fx, 'getValuationFxObservationToAud')
+        try {
+          const f = await fixture(
+            '100',
+            false,
+            false,
+            true,
+            currency === 'USD' ? [{ currency: 'USD', amount: '0' }] : [],
+            false,
+            currency
+          )
+          await confirmCashLedger(f.accountId, f.statementId)
+          const fxObservation: ValuationFxObservation = {
+            currency: 'USD',
+            source: 'RBA',
+            sourceUrl:
+              'https://www.rba.gov.au/statistics/tables/csv/f11.1-data.csv',
+            observationDate: '2026-12-10',
+            retrievedAt: '2026-12-11T12:00:00Z',
+            foreignUnitsPerAud: '0.5',
+            rateToAud: '2',
+            ageBusinessDays: 1,
+            freshness: 'CURRENT',
+            calendarVersion: 'rba-nsw-2026-2027-v1',
+          }
+          fxSpy.mockResolvedValue(fxObservation)
+          const observation: import('./kraken-valuation-quote.js').KrakenQuoteObservation =
+            {
+              symbol: `BTC-${currency}`,
+              currency,
+              exchange: 'KRAKEN',
+              source: 'KRAKEN',
+              sourceUrl: 'https://api.kraken.com/0/public/Trades',
+              price: '70000',
+              observedAt: '2026-12-11T11:50:00Z',
+              retrievedAt: '2026-12-11T12:00:00Z',
+              freshness: 'CURRENT',
+            }
+          spy
+            .mockResolvedValue(observation)
+            .mockImplementationOnce(async () => {
+              await postAccountCapitalFlow(
+                f.userId,
+                f.accountId,
+                liveCapitalFlowInput({ amount: '5' })
+              )
+              return observation
+            })
+          await expect(
+            readLiveAccountValuation(f.userId, f.accountId)
+          ).rejects.toMatchObject({
+            status: 409,
+            message: /Account changed while obtaining market observations/,
+          })
+          expect(
+            await readLiveAccountValuation(f.userId, f.accountId)
+          ).toMatchObject({
+            completeness: 'COMPLETE',
+            totalHoldingsAud: currency === 'AUD' ? '70000' : '140000',
+            totalCashAud: '105',
+            totalValueAud: currency === 'AUD' ? '70105' : '140105',
+            holdings: [
+              {
+                quoteObservation: observation,
+                fxObservation: currency === 'AUD' ? null : fxObservation,
+                valueAud:
+                  currency === 'AUD'
+                    ? '70000.000000000000'
+                    : '140000.000000000000',
+              },
+            ],
+          })
+        } finally {
+          spy.mockRestore()
+          fxSpy.mockRestore()
+          vi.useRealTimers()
+          await prisma.exchange.update({
+            where: { id: exchangeId },
+            data: { code: exchange.code, currency: exchange.currency },
+          })
+        }
+      }
+    )
     it('rejects cash writes when retained split history is unaudited', async () => {
       const {
         postAccountCapitalFlow,
@@ -2992,6 +3293,13 @@ describe.skipIf(!enabled)(
       const history = await readLiveCapitalOperations(f.userId, f.accountId)
       expect(history.cashCompleteness).toBe('INCOMPLETE')
       expect(history.sourceFreshness.status).toBe('STALE')
+      const { readLiveAccountValuation } =
+        await import('./account-valuation.js')
+      await expect(
+        readLiveAccountValuation(f.userId, f.accountId)
+      ).rejects.toMatchObject({
+        status: 409,
+      })
       expect(
         history.sourceReviewIssues.map((issue) => issue.code)
       ).not.toContain('INVENTORY_MISMATCH')
@@ -3165,6 +3473,11 @@ describe.skipIf(!enabled)(
         sourceFreshness: { status: 'CURRENT' },
         cashCompleteness: 'INCOMPLETE',
       })
+      const { readLiveAccountValuation } =
+        await import('./account-valuation.js')
+      await expect(
+        readLiveAccountValuation(f.userId, f.accountId)
+      ).rejects.toMatchObject({ status: 409 })
       expect(history.replay.balances[0]?.endingAmount).toBe('120')
       expect(cashBeforeSplit.replay.balances[0]?.endingAmount).toBe('110')
     })
@@ -5136,6 +5449,112 @@ describe.skipIf(!enabled)(
         },
       }
     }
+
+    it('reconstructs past holdings and cash from a consistent audited live account', async () => {
+      const { readHistoricalAccountInventory } =
+        await import('./historical-account-inventory.js')
+      const {
+        postAccountCapitalFlow,
+        readLiveCapitalOperations,
+        correctLiveCapitalOperation,
+      } = await import('./draft-cash-ledger.js')
+      const f = await liveAcquisitionFixture('10')
+      const deposit = await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-04', amount: '50' })
+      )
+      expect(
+        await readHistoricalAccountInventory(
+          f.userId,
+          f.accountId,
+          '2026-10-02'
+        )
+      ).toMatchObject({
+        cash: [
+          { currency: 'AUD', amount: '899', netExternalContribution: '0' },
+        ],
+        holdings: [{ assetId: f.assetId, quantity: '10' }],
+      })
+      expect(
+        await readHistoricalAccountInventory(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({
+        cash: [
+          { currency: 'AUD', amount: '1098', netExternalContribution: '0' },
+        ],
+        holdings: [],
+      })
+      expect(
+        await readHistoricalAccountInventory(
+          f.userId,
+          f.accountId,
+          '2026-10-04'
+        )
+      ).toMatchObject({
+        cash: [
+          { currency: 'AUD', amount: '1148', netExternalContribution: '50' },
+        ],
+        holdings: [],
+      })
+      const head = await readLiveCapitalOperations(f.userId, f.accountId)
+      await correctLiveCapitalOperation(
+        f.userId,
+        f.accountId,
+        deposit.operationId,
+        {
+          idempotencyKey: randomUUID(),
+          expectedRevisionId: deposit.operationId,
+          expectedAuditNumber: head.auditNumber,
+          expectedSourceFingerprint: head.sourceFingerprint,
+          reason: 'Correct bank statement',
+          replacement: {
+            effectiveDate: '2026-10-03',
+            sequence: 2,
+            amount: '75',
+          },
+        }
+      )
+      expect(
+        await readHistoricalAccountInventory(
+          f.userId,
+          f.accountId,
+          '2026-10-03'
+        )
+      ).toMatchObject({
+        cash: [
+          { currency: 'AUD', amount: '1173', netExternalContribution: '75' },
+        ],
+        holdings: [],
+      })
+      const otherUser = await prisma.user.create({
+        data: {
+          email: `inventory-fixture-${randomUUID()}@example.invalid`,
+          passwordHash: 'test-fixture-not-a-login',
+        },
+      })
+      try {
+        await expect(
+          readHistoricalAccountInventory(
+            otherUser.id,
+            f.accountId,
+            '2026-10-02'
+          )
+        ).rejects.toMatchObject({ status: 404 })
+      } finally {
+        await prisma.user.delete({ where: { id: otherUser.id } })
+      }
+      await prisma.position.update({
+        where: { id: f.positionId },
+        data: { quantity: 1 },
+      })
+      await expect(
+        readHistoricalAccountInventory(f.userId, f.accountId, '2026-10-02')
+      ).rejects.toMatchObject({ status: 409 })
+    })
 
     async function liveImportedExecutionFixture(openingCash = '100') {
       if (!exchangeId) throw new Error('Missing fixture exchange')

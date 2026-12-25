@@ -20,6 +20,7 @@ vi.mock('./prisma.js', () => ({
 }))
 import { prisma } from './prisma.js'
 import {
+  projectStoredParcelQuantityAt,
   projectStoredParcelCostBasis,
   readAccountAssetQuantityAt,
   readStoredSplitHistory,
@@ -311,6 +312,115 @@ describe('dated account/asset entitlement inventory', () => {
     expect(mocks.effects).not.toHaveBeenCalled()
   })
 
+  it('projects ordinary parcels at each end-of-day boundary, including full sales and voided trades', () => {
+    const { position } = fixture()
+    const parcel = {
+      ...position,
+      splitEffects: [],
+      asset: { splitActions: [] },
+      transactions: [
+        ...position.transactions,
+        {
+          id: 'voided',
+          type: 'SELL',
+          date: new Date('2025-02-01'),
+          quantity: 9,
+          voidedAt: new Date(),
+        },
+        {
+          id: 'close',
+          type: 'SELL',
+          date: new Date('2025-11-01'),
+          quantity: 4,
+        },
+      ],
+    }
+    expect(projectStoredParcelQuantityAt(parcel, '2024-12-31')).toBe('0')
+    expect(projectStoredParcelQuantityAt(parcel, '2025-01-01')).toBe('10')
+    expect(projectStoredParcelQuantityAt(parcel, '2025-07-01')).toBe('8')
+    expect(projectStoredParcelQuantityAt(parcel, '2025-10-01')).toBe('4')
+    expect(projectStoredParcelQuantityAt(parcel, '2025-11-01')).toBe('0')
+  })
+
+  it('projects a split parcel at acquisition, sale, split and later sale boundaries', () => {
+    const { position } = fixture()
+    expect(projectStoredParcelQuantityAt(position, '2025-01-01')).toBe('10')
+    expect(projectStoredParcelQuantityAt(position, '2025-07-01')).toBe('8')
+    expect(projectStoredParcelQuantityAt(position, '2025-08-01')).toBe('16')
+    expect(projectStoredParcelQuantityAt(position, '2025-10-01')).toBe('12')
+  })
+
+  it('rejects malformed or oversold ordinary parcel histories instead of netting invalid trades', () => {
+    const { position } = fixture()
+    const parcel = {
+      ...position,
+      splitEffects: [],
+      asset: { splitActions: [] },
+    }
+    expect(() =>
+      projectStoredParcelQuantityAt(
+        {
+          ...parcel,
+          transactions: parcel.transactions.filter(
+            (trade) => trade.type !== 'BUY'
+          ),
+        },
+        '2025-07-01'
+      )
+    ).toThrow(/exactly one acquisition/)
+    expect(() =>
+      projectStoredParcelQuantityAt(
+        {
+          ...parcel,
+          transactions: [
+            ...parcel.transactions,
+            { ...parcel.transactions[0], id: 'second-buy' },
+          ],
+        },
+        '2025-07-01'
+      )
+    ).toThrow(/exactly one acquisition/)
+    expect(() =>
+      projectStoredParcelQuantityAt(
+        {
+          ...parcel,
+          transactions: [
+            parcel.transactions[0]!,
+            { ...parcel.transactions[1]!, quantity: 11 },
+            { ...parcel.transactions[2]!, quantity: 1 },
+          ],
+        },
+        '2025-10-01'
+      )
+    ).toThrow(/exceeds available/)
+    expect(() =>
+      projectStoredParcelQuantityAt(
+        {
+          ...parcel,
+          transactions: [
+            { ...parcel.transactions[0]!, date: new Date('2025-01-02') },
+          ],
+        },
+        '2025-07-01'
+      )
+    ).toThrow(/opening date/)
+    expect(() =>
+      projectStoredParcelQuantityAt(
+        {
+          ...parcel,
+          transactions: [
+            ...parcel.transactions,
+            { ...parcel.transactions[1]!, id: 'unknown', type: 'UNKNOWN' },
+          ],
+        },
+        '2025-07-01'
+      )
+    ).toThrow(/Unsupported parcel transaction/)
+    expect(() => projectStoredParcelQuantityAt(parcel, 'invalid')).toThrow(
+      /observation date/
+    )
+  })
+
   it('retroactively removes a reversed split from effective inventory', async () => {
     const { action, effect, transactions } = fixture()
     const request = {
@@ -374,7 +484,7 @@ describe('dated account/asset entitlement inventory', () => {
     ])
     await expect(
       readAccountAssetQuantityAt(prisma, 'u1', 'a1', 'asset1', '2025-08-01')
-    ).rejects.toThrow('Invalid historical parcel quantity')
+    ).rejects.toThrow('Parcel must have exactly one acquisition')
   })
 
   it.each(['positions', 'trades'])(

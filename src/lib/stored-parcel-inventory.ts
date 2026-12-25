@@ -351,6 +351,56 @@ export function projectStoredParcelInventory(
   })
 }
 
+/** End-of-day effective parcel quantity; callers must provide a consistent account snapshot. */
+export function projectStoredParcelQuantityAt(
+  position: Parameters<typeof projectStoredParcelInventory>[0],
+  asOfDate: string
+): string {
+  if (!isAccountingDate(asOfDate))
+    throw new Error('Invalid parcel observation date')
+  const acquisitionDate = sydneyCalendarDate(position.openDate)
+  if (acquisitionDate > asOfDate) return '0'
+
+  const effectiveTrades = position.transactions.filter(
+    (trade) => !trade.voidedAt
+  )
+  if (
+    effectiveTrades.some(
+      (trade) => trade.type !== 'BUY' && trade.type !== 'SELL'
+    )
+  )
+    throw new Error('Unsupported parcel transaction type')
+  const buys = effectiveTrades.filter((trade) => trade.type === 'BUY')
+  if (
+    buys.length !== 1 ||
+    sydneyCalendarDate(buys[0]!.date) !== acquisitionDate
+  )
+    throw new Error(
+      'Parcel must have exactly one acquisition on its opening date'
+    )
+
+  const splitProjection = projectStoredParcelInventory(position, asOfDate)
+  if (splitProjection) return splitProjection.remainingQuantity
+
+  return projectParcelInventory({
+    acquisitionDate,
+    acquisitionQuantity: new AccountingDecimal(
+      String(buys[0]!.quantity)
+    ).toFixed(),
+    events: effectiveTrades
+      .filter(
+        (trade) =>
+          trade.type === 'SELL' && sydneyCalendarDate(trade.date) <= asOfDate
+      )
+      .map((trade) => ({
+        id: `sell:${trade.id}`,
+        type: 'SELL' as const,
+        date: sydneyCalendarDate(trade.date),
+        quantity: new AccountingDecimal(String(trade.quantity)).toFixed(),
+      })),
+  }).remainingQuantity
+}
+
 export function storedParcelObservationDate(
   position: Parameters<typeof projectStoredParcelInventory>[0]
 ) {
@@ -555,7 +605,7 @@ export async function readAccountAssetQuantityAt(
   for (const position of positions) {
     if (sydneyCalendarDate(position.openDate) > date) continue
     const transactions = tradesByPosition.get(position.id) ?? []
-    const projection = projectStoredParcelInventory(
+    const remaining = projectStoredParcelQuantityAt(
       {
         ...position,
         transactions,
@@ -564,19 +614,6 @@ export async function readAccountAssetQuantityAt(
       },
       date
     )
-    const remaining = projection
-      ? new AccountingDecimal(projection.remainingQuantity)
-      : transactions
-          .filter((trade) => sydneyCalendarDate(trade.date) <= date)
-          .reduce(
-            (sum, trade) =>
-              trade.type === 'BUY'
-                ? sum.plus(String(trade.quantity))
-                : sum.minus(String(trade.quantity)),
-            new AccountingDecimal(0)
-          )
-    if (!remaining.isFinite() || remaining.lt(0))
-      throw new Error('Invalid historical parcel quantity')
     quantity = quantity.plus(remaining)
   }
   return quantity

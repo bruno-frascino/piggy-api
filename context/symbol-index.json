@@ -9,13 +9,13 @@
     "startLine": 35
   },
   {
-    "endLine": 18,
+    "endLine": 19,
     "file": "src/controllers/accounts.ts",
     "jsdoc": "",
     "kind": "VariableDeclaration",
     "name": "default",
     "signature": "router = Router()",
-    "startLine": 18
+    "startLine": 19
   },
   {
     "endLine": 29,
@@ -468,6 +468,51 @@
     "startLine": 227
   },
   {
+    "endLine": 34,
+    "file": "src/lib/account-valuation.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "AccountValuationIssue",
+    "signature": "export interface AccountValuationIssue",
+    "startLine": 25
+  },
+  {
+    "endLine": 55,
+    "file": "src/lib/account-valuation.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "AccountValuationHolding",
+    "signature": "export interface AccountValuationHolding",
+    "startLine": 36
+  },
+  {
+    "endLine": 64,
+    "file": "src/lib/account-valuation.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "AccountValuationCash",
+    "signature": "export interface AccountValuationCash",
+    "startLine": 57
+  },
+  {
+    "endLine": 80,
+    "file": "src/lib/account-valuation.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "AccountValuation",
+    "signature": "export interface AccountValuation",
+    "startLine": 66
+  },
+  {
+    "endLine": 491,
+    "file": "src/lib/account-valuation.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "readLiveAccountValuation",
+    "signature": "export async function readLiveAccountValuation( userId: string, accountId: string ): Promise<AccountValuation>",
+    "startLine": 288
+  },
+  {
     "endLine": 35,
     "file": "src/lib/accounting-preview-service.ts",
     "jsdoc": "",
@@ -583,6 +628,78 @@
     "name": "isAccountingDate",
     "signature": "export function isAccountingDate(value: unknown): value is string",
     "startLine": 16
+  },
+  {
+    "endLine": 4,
+    "file": "src/lib/asx-trading-calendar.ts",
+    "jsdoc": "",
+    "kind": "VariableDeclaration",
+    "name": "ASX_CALENDAR_VERSION",
+    "signature": "ASX_CALENDAR_VERSION = 'asx-cash-2026-2027-v1'",
+    "startLine": 4
+  },
+  {
+    "endLine": 37,
+    "file": "src/lib/asx-trading-calendar.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "isAsxTradingDay",
+    "signature": "export function isAsxTradingDay(date: string): boolean | null",
+    "startLine": 32
+  },
+  {
+    "endLine": 58,
+    "file": "src/lib/asx-trading-calendar.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "AsxTradingSession",
+    "signature": "export interface AsxTradingSession",
+    "startLine": 52
+  },
+  {
+    "endLine": 92,
+    "file": "src/lib/asx-trading-calendar.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "asxTradingSession",
+    "signature": "export function asxTradingSession(now: Date): AsxTradingSession",
+    "startLine": 60
+  },
+  {
+    "endLine": 16,
+    "file": "src/lib/asx-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "ClassDeclaration",
+    "name": "ValuationQuoteUnavailableError",
+    "signature": "export class ValuationQuoteUnavailableError extends Error",
+    "startLine": 11
+  },
+  {
+    "endLine": 36,
+    "file": "src/lib/asx-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "AsxQuoteObservation",
+    "signature": "export interface AsxQuoteObservation",
+    "startLine": 18
+  },
+  {
+    "endLine": 65,
+    "file": "src/lib/asx-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "assessAsxQuote",
+    "signature": "export function assessAsxQuote( observation: AsxQuoteObservation, now: Date ): AsxQuoteObservation",
+    "startLine": 38
+  },
+  {
+    "endLine": 144,
+    "file": "src/lib/asx-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "getAsxValuationQuote",
+    "signature": "export async function getAsxValuationQuote( symbol: string, signal: globalThis.AbortSignal = globalThis.AbortSignal.timeout(5000) ): Promise<AsxQuoteObservation>",
+    "startLine": 71
   },
   {
     "endLine": 56,
@@ -909,22 +1026,22 @@
     "startLine": 95
   },
   {
-    "endLine": 99,
+    "endLine": 100,
     "file": "src/lib/crypto/pricing.ts",
     "jsdoc": "Latest price of `base` in `quote` (AUD or USD). When the AUD pair isn't listed, falls back to the USD pair converted at the current USD->AUD rate.",
     "kind": "FunctionDeclaration",
     "name": "getCryptoQuote",
     "signature": "export async function getCryptoQuote( base: string, quote: string ): Promise<number | null>",
-    "startLine": 85
+    "startLine": 86
   },
   {
-    "endLine": 127,
+    "endLine": 128,
     "file": "src/lib/crypto/pricing.ts",
     "jsdoc": "Daily closes keyed by UTC `YYYY-MM-DD`. When the AUD pair has no history, the USD closes are converted with the RBA-first rate of each day.",
     "kind": "FunctionDeclaration",
     "name": "getCryptoDailyCloses",
     "signature": "export async function getCryptoDailyCloses( base: string, quote: string, from: Date, to: Date ): Promise<Map<string, number>>",
-    "startLine": 105
+    "startLine": 106
   },
   {
     "endLine": 55,
@@ -1170,6 +1287,15 @@
     "startLine": 2697
   },
   {
+    "endLine": 4256,
+    "file": "src/lib/draft-cash-ledger.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "readLiveCashState",
+    "signature": "export async function readLiveCashState( db: DraftCashTransaction, userId: string, accountId: string, now: Date, excludedImportBatchId?: string, readOnly = false, splitAwareWrite: 'TRADE' | 'CASH' | null = null )",
+    "startLine": 3039
+  },
+  {
     "endLine": 4578,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
@@ -1314,112 +1440,121 @@
     "startLine": 7169
   },
   {
-    "endLine": 7723,
+    "endLine": 7387,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
-    "name": "readLiveCapitalOperations",
-    "signature": "export async function readLiveCapitalOperations( userId: string, accountId: string, limit = 100, offset = 0 )",
+    "name": "reviewLiveCashSource",
+    "signature": "export async function reviewLiveCashSource( db: DraftCashTransaction, userId: string, accountId: string, state: Awaited<ReturnType<typeof readLiveCashState>> )",
     "startLine": 7327
-  },
-  {
-    "endLine": 7738,
-    "file": "src/lib/draft-cash-ledger.ts",
-    "jsdoc": "",
-    "kind": "FunctionDeclaration",
-    "name": "correctLiveCapitalOperation",
-    "signature": "export async function correctLiveCapitalOperation( userId: string, accountId: string, operationId: string, raw: unknown )",
-    "startLine": 7725
   },
   {
     "endLine": 7747,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
-    "name": "correctLiveFxConversion",
-    "signature": "export async function correctLiveFxConversion( userId: string, accountId: string, operationId: string, raw: unknown )",
-    "startLine": 7740
+    "name": "readLiveCapitalOperations",
+    "signature": "export async function readLiveCapitalOperations( userId: string, accountId: string, limit = 100, offset = 0 )",
+    "startLine": 7389
   },
   {
-    "endLine": 7796,
+    "endLine": 7762,
+    "file": "src/lib/draft-cash-ledger.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "correctLiveCapitalOperation",
+    "signature": "export async function correctLiveCapitalOperation( userId: string, accountId: string, operationId: string, raw: unknown )",
+    "startLine": 7749
+  },
+  {
+    "endLine": 7771,
+    "file": "src/lib/draft-cash-ledger.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "correctLiveFxConversion",
+    "signature": "export async function correctLiveFxConversion( userId: string, accountId: string, operationId: string, raw: unknown )",
+    "startLine": 7764
+  },
+  {
+    "endLine": 7820,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveFxConversionReview",
     "signature": "export async function readLiveFxConversionReview( userId: string, accountId: string, operationId: string )",
-    "startLine": 7749
+    "startLine": 7773
   },
   {
-    "endLine": 8036,
+    "endLine": 8060,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveManualSale",
     "signature": "export async function correctLiveManualSale( userId: string, accountId: string, transactionId: string, raw: unknown )",
-    "startLine": 8023
+    "startLine": 8047
   },
   {
-    "endLine": 8262,
+    "endLine": 8286,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "voidLiveManualTrade",
     "signature": "export async function voidLiveManualTrade( userId: string, accountId: string, transactionId: string, raw: unknown )",
-    "startLine": 8038
+    "startLine": 8062
   },
   {
-    "endLine": 8316,
+    "endLine": 8340,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveManualTradeVoids",
     "signature": "export async function readLiveManualTradeVoids( userId: string, accountId: string, limit = 100, offset = 0 )",
-    "startLine": 8264
+    "startLine": 8288
   },
   {
-    "endLine": 8331,
+    "endLine": 8355,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveManualAcquisition",
     "signature": "export async function correctLiveManualAcquisition( userId: string, accountId: string, transactionId: string, raw: unknown )",
-    "startLine": 8318
+    "startLine": 8342
   },
   {
-    "endLine": 8790,
+    "endLine": 8814,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctDraftImportedExecutionCash",
     "signature": "export async function correctDraftImportedExecutionCash( userId: string, accountId: string, statementId: string, operationId: string, raw: unknown )",
-    "startLine": 8779
+    "startLine": 8803
   },
   {
-    "endLine": 9264,
+    "endLine": 9288,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveImportedExecution",
     "signature": "export async function correctLiveImportedExecution( userId: string, accountId: string, eventId: string, raw: unknown )",
-    "startLine": 8902
+    "startLine": 8926
   },
   {
-    "endLine": 9281,
+    "endLine": 9305,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctDraftRecordedSale",
     "signature": "export async function correctDraftRecordedSale( userId: string, accountId: string, statementId: string, operationId: string, raw: unknown )",
-    "startLine": 9266
+    "startLine": 9290
   },
   {
-    "endLine": 9298,
+    "endLine": 9322,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctDraftRecordedAcquisition",
     "signature": "export async function correctDraftRecordedAcquisition( userId: string, accountId: string, statementId: string, operationId: string, raw: unknown )",
-    "startLine": 9283
+    "startLine": 9307
   },
   {
     "endLine": 14,
@@ -1602,130 +1737,112 @@
     "startLine": 256
   },
   {
-    "endLine": 14,
-    "file": "src/lib/fmp-client.ts",
-    "jsdoc": "",
-    "kind": "ClassDeclaration",
-    "name": "FmpUnavailableError",
-    "signature": "export class FmpUnavailableError extends Error",
-    "startLine": 9
-  },
-  {
-    "endLine": 28,
-    "file": "src/lib/fmp-client.ts",
-    "jsdoc": "",
-    "kind": "InterfaceDeclaration",
-    "name": "ScreenerCriteria",
-    "signature": "export interface ScreenerCriteria",
-    "startLine": 16
-  },
-  {
-    "endLine": 41,
-    "file": "src/lib/fmp-client.ts",
-    "jsdoc": "",
-    "kind": "InterfaceDeclaration",
-    "name": "ScreenerResult",
-    "signature": "export interface ScreenerResult",
-    "startLine": 30
-  },
-  {
-    "endLine": 48,
+    "endLine": 9,
     "file": "src/lib/fmp-client.ts",
     "jsdoc": "",
     "kind": "InterfaceDeclaration",
     "name": "SymbolSearchResult",
     "signature": "export interface SymbolSearchResult",
-    "startLine": 43
+    "startLine": 4
   },
   {
-    "endLine": 56,
+    "endLine": 17,
     "file": "src/lib/fmp-client.ts",
     "jsdoc": "",
     "kind": "InterfaceDeclaration",
     "name": "MarketQuote",
     "signature": "export interface MarketQuote",
-    "startLine": 50
+    "startLine": 11
   },
   {
-    "endLine": 63,
-    "file": "src/lib/fmp-client.ts",
-    "jsdoc": "",
-    "kind": "InterfaceDeclaration",
-    "name": "HistoricalPriceBar",
-    "signature": "export interface HistoricalPriceBar",
-    "startLine": 58
-  },
-  {
-    "endLine": 72,
-    "file": "src/lib/fmp-client.ts",
-    "jsdoc": "",
-    "kind": "InterfaceDeclaration",
-    "name": "UpcomingDividend",
-    "signature": "export interface UpcomingDividend",
-    "startLine": 65
-  },
-  {
-    "endLine": 206,
-    "file": "src/lib/fmp-client.ts",
-    "jsdoc": "",
-    "kind": "FunctionDeclaration",
-    "name": "screenStocks",
-    "signature": "export async function screenStocks( criteria: ScreenerCriteria ): Promise<ScreenerResult[]>",
-    "startLine": 178
-  },
-  {
-    "endLine": 222,
+    "endLine": 49,
     "file": "src/lib/fmp-client.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "searchSymbol",
     "signature": "export async function searchSymbol( q: string, limit = 20 ): Promise<SymbolSearchResult[]>",
-    "startLine": 208
+    "startLine": 35
   },
   {
-    "endLine": 246,
+    "endLine": 73,
     "file": "src/lib/fmp-client.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "getQuotes",
     "signature": "export async function getQuotes(symbols: string[]): Promise<MarketQuote[]>",
-    "startLine": 224
+    "startLine": 51
   },
   {
-    "endLine": 264,
-    "file": "src/lib/fmp-client.ts",
+    "endLine": 10,
+    "file": "src/lib/fmp-http.ts",
+    "jsdoc": "",
+    "kind": "ClassDeclaration",
+    "name": "FmpUnavailableError",
+    "signature": "export class FmpUnavailableError extends Error",
+    "startLine": 5
+  },
+  {
+    "endLine": 50,
+    "file": "src/lib/fmp-http.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
-    "name": "getHistoricalPrices",
-    "signature": "export async function getHistoricalPrices( symbol: string, from: string, to: string ): Promise<HistoricalPriceBar[]>",
-    "startLine": 248
+    "name": "fetchFmpJson",
+    "signature": "export async function fetchFmpJson<T>( path: string, params: Record<string, string> ): Promise<T>",
+    "startLine": 20
   },
   {
-    "endLine": 286,
-    "file": "src/lib/fmp-client.ts",
-    "jsdoc": "Fetches all dividend ex-dates in [from, to] (max 90-day range per FMP), unfiltered by symbol.",
-    "kind": "FunctionDeclaration",
-    "name": "getDividendsCalendar",
-    "signature": "export async function getDividendsCalendar( from: string, to: string ): Promise<UpcomingDividend[]>",
-    "startLine": 267
-  },
-  {
-    "endLine": 214,
+    "endLine": 258,
     "file": "src/lib/fx-rates.ts",
     "jsdoc": "",
     "kind": "InterfaceDeclaration",
     "name": "FxRateResult",
     "signature": "export interface FxRateResult",
-    "startLine": 210
+    "startLine": 254
   },
   {
-    "endLine": 287,
+    "endLine": 265,
+    "file": "src/lib/fx-rates.ts",
+    "jsdoc": "",
+    "kind": "ClassDeclaration",
+    "name": "ValuationFxUnavailableError",
+    "signature": "export class ValuationFxUnavailableError extends Error",
+    "startLine": 260
+  },
+  {
+    "endLine": 278,
+    "file": "src/lib/fx-rates.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "ValuationFxObservation",
+    "signature": "export interface ValuationFxObservation",
+    "startLine": 267
+  },
+  {
+    "endLine": 357,
+    "file": "src/lib/fx-rates.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "getValuationFxObservationToAud",
+    "signature": "export async function getValuationFxObservationToAud( currency: string, now: Date ): Promise<ValuationFxObservation>",
+    "startLine": 280
+  },
+  {
+    "endLine": 430,
     "file": "src/lib/fx-rates.ts",
     "jsdoc": "Returns the historical rate to convert 1 unit of `currency` into AUD on `date` (amountAud = amountForeign * rate). Checks the `FxRateCache` table first; on a cache miss, tries RBA's official daily rates first, falling back to Yahoo Finance only if RBA doesn't cover the date/currency. Always returns `{ rate: 1, source: 'RBA' }` for AUD without hitting the network.",
     "kind": "FunctionDeclaration",
     "name": "getHistoricalFxRateToAud",
     "signature": "export async function getHistoricalFxRateToAud( currency: string, date: Date ): Promise<FxRateResult>",
-    "startLine": 223
+    "startLine": 366
+  },
+  {
+    "endLine": 207,
+    "file": "src/lib/historical-account-inventory.ts",
+    "jsdoc": "Internal effective-history snapshot, not a valuation or a previously recorded revision.",
+    "kind": "FunctionDeclaration",
+    "name": "readHistoricalAccountInventory",
+    "signature": "export async function readHistoricalAccountInventory( userId: string, accountId: string, date: string )",
+    "startLine": 13
   },
   {
     "endLine": 15,
@@ -2250,6 +2367,42 @@
     "startLine": 43
   },
   {
+    "endLine": 8,
+    "file": "src/lib/kraken-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "ClassDeclaration",
+    "name": "KrakenQuoteUnavailableError",
+    "signature": "export class KrakenQuoteUnavailableError extends Error",
+    "startLine": 3
+  },
+  {
+    "endLine": 20,
+    "file": "src/lib/kraken-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "KrakenQuoteObservation",
+    "signature": "export interface KrakenQuoteObservation",
+    "startLine": 10
+  },
+  {
+    "endLine": 35,
+    "file": "src/lib/kraken-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "assessKrakenQuote",
+    "signature": "export function assessKrakenQuote( observation: KrakenQuoteObservation, now: Date ): KrakenQuoteObservation",
+    "startLine": 22
+  },
+  {
+    "endLine": 140,
+    "file": "src/lib/kraken-valuation-quote.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "getKrakenValuationQuote",
+    "signature": "export async function getKrakenValuationQuote( symbol: string, currency: 'AUD' | 'USD', signal: globalThis.AbortSignal = globalThis.AbortSignal.timeout(5000) ): Promise<KrakenQuoteObservation>",
+    "startLine": 41
+  },
+  {
     "endLine": 110,
     "file": "src/lib/live-acquisition-corrections.ts",
     "jsdoc": "",
@@ -2392,6 +2545,69 @@
     "name": "listOpeningStatements",
     "signature": "export async function listOpeningStatements( userId: string, accountId: string, beforeVersion?: number )",
     "startLine": 222
+  },
+  {
+    "endLine": 15,
+    "file": "src/lib/optional/fmp-advanced-client.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "ScreenerCriteria",
+    "signature": "export interface ScreenerCriteria",
+    "startLine": 3
+  },
+  {
+    "endLine": 28,
+    "file": "src/lib/optional/fmp-advanced-client.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "ScreenerResult",
+    "signature": "export interface ScreenerResult",
+    "startLine": 17
+  },
+  {
+    "endLine": 35,
+    "file": "src/lib/optional/fmp-advanced-client.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "HistoricalPriceBar",
+    "signature": "export interface HistoricalPriceBar",
+    "startLine": 30
+  },
+  {
+    "endLine": 44,
+    "file": "src/lib/optional/fmp-advanced-client.ts",
+    "jsdoc": "",
+    "kind": "InterfaceDeclaration",
+    "name": "UpcomingDividend",
+    "signature": "export interface UpcomingDividend",
+    "startLine": 37
+  },
+  {
+    "endLine": 134,
+    "file": "src/lib/optional/fmp-advanced-client.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "screenStocks",
+    "signature": "export async function screenStocks( criteria: ScreenerCriteria ): Promise<ScreenerResult[]>",
+    "startLine": 103
+  },
+  {
+    "endLine": 152,
+    "file": "src/lib/optional/fmp-advanced-client.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "getHistoricalPrices",
+    "signature": "export async function getHistoricalPrices( symbol: string, from: string, to: string ): Promise<HistoricalPriceBar[]>",
+    "startLine": 136
+  },
+  {
+    "endLine": 170,
+    "file": "src/lib/optional/fmp-advanced-client.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "getDividendsCalendar",
+    "signature": "export async function getDividendsCalendar( from: string, to: string ): Promise<UpcomingDividend[]>",
+    "startLine": 154
   },
   {
     "endLine": 15,
@@ -2691,6 +2907,33 @@
     "startLine": 19
   },
   {
+    "endLine": 3,
+    "file": "src/lib/rba-publication-calendar.ts",
+    "jsdoc": "",
+    "kind": "VariableDeclaration",
+    "name": "RBA_CALENDAR_VERSION",
+    "signature": "RBA_CALENDAR_VERSION = 'rba-nsw-2026-2027-v1'",
+    "startLine": 3
+  },
+  {
+    "endLine": 35,
+    "file": "src/lib/rba-publication-calendar.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "isRbaPublicationDay",
+    "signature": "export function isRbaPublicationDay(date: string): boolean | null",
+    "startLine": 30
+  },
+  {
+    "endLine": 52,
+    "file": "src/lib/rba-publication-calendar.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "rbaBusinessDaysBetween",
+    "signature": "export function rbaBusinessDaysBetween( from: string, to: string ): number | null",
+    "startLine": 37
+  },
+  {
     "endLine": 16,
     "file": "src/lib/reinvestment-correction.ts",
     "jsdoc": "",
@@ -2889,49 +3132,58 @@
     "startLine": 224
   },
   {
-    "endLine": 376,
+    "endLine": 402,
+    "file": "src/lib/stored-parcel-inventory.ts",
+    "jsdoc": "End-of-day effective parcel quantity; callers must provide a consistent account snapshot.",
+    "kind": "FunctionDeclaration",
+    "name": "projectStoredParcelQuantityAt",
+    "signature": "export function projectStoredParcelQuantityAt( position: Parameters<typeof projectStoredParcelInventory>[0], asOfDate: string ): string",
+    "startLine": 355
+  },
+  {
+    "endLine": 426,
     "file": "src/lib/stored-parcel-inventory.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "storedParcelObservationDate",
     "signature": "export function storedParcelObservationDate( position: Parameters<typeof projectStoredParcelInventory>[0] )",
-    "startLine": 354
+    "startLine": 404
   },
   {
-    "endLine": 457,
+    "endLine": 507,
     "file": "src/lib/stored-parcel-inventory.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "projectStoredParcelSaleCosts",
     "signature": "export function projectStoredParcelSaleCosts(position: StoredCostPosition)",
-    "startLine": 437
+    "startLine": 487
   },
   {
-    "endLine": 480,
+    "endLine": 530,
     "file": "src/lib/stored-parcel-inventory.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "projectStoredParcelCostBasis",
     "signature": "export function projectStoredParcelCostBasis(position: StoredCostPosition)",
-    "startLine": 459
+    "startLine": 509
   },
   {
-    "endLine": 500,
+    "endLine": 550,
     "file": "src/lib/stored-parcel-inventory.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "reviewStoredParcelSale",
     "signature": "export function reviewStoredParcelSale( position: Parameters<typeof projectStoredParcelInventory>[0], sale:",
-    "startLine": 482
+    "startLine": 532
   },
   {
-    "endLine": 583,
+    "endLine": 620,
     "file": "src/lib/stored-parcel-inventory.ts",
     "jsdoc": "Internal read: the caller supplies an owned, locked account or consistent snapshot.",
     "kind": "FunctionDeclaration",
     "name": "readAccountAssetQuantityAt",
     "signature": "export async function readAccountAssetQuantityAt( db: SplitHistoryDb & Pick<typeof prisma, 'position' | 'transaction'>, userId: string, accountId: string, assetId: string, date: string, excludePositionId?: string )",
-    "startLine": 503
+    "startLine": 553
   },
   {
     "endLine": 150,

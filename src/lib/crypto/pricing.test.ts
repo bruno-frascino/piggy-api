@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const {
   getQuotesMock,
@@ -16,6 +16,8 @@ const {
 
 vi.mock('../fmp-client.js', () => ({
   getQuotes: getQuotesMock,
+}))
+vi.mock('../optional/fmp-advanced-client.js', () => ({
   getHistoricalPrices: getHistoricalPricesMock,
 }))
 vi.mock('../fx-rates.js', () => ({ getHistoricalFxRateToAud: fxMock }))
@@ -27,6 +29,10 @@ vi.mock('yahoo-finance2', () => ({
 }))
 
 import { getCryptoDailyCloses, getCryptoQuote } from './pricing.js'
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('getCryptoQuote', () => {
   beforeEach(() => {
@@ -81,6 +87,7 @@ describe('getCryptoDailyCloses', () => {
   })
 
   it('keys FMP closes by date', async () => {
+    vi.stubEnv('FMP_ADVANCED_FEATURES_ENABLED', 'true')
     getHistoricalPricesMock.mockResolvedValue([
       { date: '2026-01-01', close: 10, high: 11, low: 9 },
       { date: '2026-01-02', close: null, high: null, low: null },

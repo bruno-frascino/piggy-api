@@ -1,5 +1,6 @@
 import YahooFinance from 'yahoo-finance2'
-import { getHistoricalPrices, getQuotes } from '../fmp-client.js'
+import { getQuotes } from '../fmp-client.js'
+import { getHistoricalPrices } from '../optional/fmp-advanced-client.js'
 import { getHistoricalFxRateToAud } from '../fx-rates.js'
 import { toCanonicalSymbol } from './symbols.js'
 

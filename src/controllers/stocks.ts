@@ -8,10 +8,10 @@ import {
 } from '../middleware/validation.js'
 import { authenticateToken } from '../middleware/auth.js'
 import {
-  FmpUnavailableError,
   getQuotes as getFmpQuotes,
   searchSymbol as searchFmpSymbols,
 } from '../lib/fmp-client.js'
+import { FmpUnavailableError } from '../lib/fmp-http.js'
 
 const yahooFinance = new YahooFinance()
 

@@ -2,7 +2,7 @@
   "artifacts": {
     "api-surface.md": {
       "path": "context/api-surface.md",
-      "sha256": "c97bedbaad467ae55dc5d07b2d3fc789e988e86e0c4277ca6595966ca6097110"
+      "sha256": "71da214a16f9b4a6437c69a2bd831dbdd371895407b63ec0c9370b7cd3bb5901"
     },
     "data-model.md": {
       "path": "context/data-model.md",
@@ -10,25 +10,25 @@
     },
     "module-graph.json": {
       "path": "context/module-graph.json",
-      "sha256": "f293e0ccb2993d8f2c86c5530fdd86cf293bd288a184d7cc57b16e40381b1841"
+      "sha256": "1c4a5c627297dcab0700ab53797cad35303224781f9a13bb52834796870692e3"
     },
     "module-graph.md": {
       "path": "context/module-graph.md",
-      "sha256": "c48ddc3a98472416c90b00ffab359295b12a9fbfb4eb326e41e9ebce1abb2439"
+      "sha256": "adb09ae38245d95ad8fe2500adc44ab45520fe95911249a5e955e1843ae88541"
     },
     "openapi.json": {
       "path": "context/openapi.json",
-      "sha256": "a2bdcb789fd6ed3c115c9219badb0da49259d900ab26d08dafdd453dadd734d7"
+      "sha256": "fc5fc0dc1543a23f9b4fe64d7e1bdb4118da368d851b3735f4758e672cba8650"
     },
     "symbol-index.json": {
       "path": "context/symbol-index.json",
-      "sha256": "a31383ab6bcf1f510e92b9567b47527ac30c68f7de9faa96f9c41143efa091eb"
+      "sha256": "5ce1442a3f127b56567daa1aa8be01374c461e12a4b56d62e043a6d5577727e1"
     },
     "unused.json": {
       "path": "context/unused.json",
-      "sha256": "6f33a19d729d588d23b66743d692e2e9f166e96e9e29e616cc1f958d634736fe"
+      "sha256": "349b6c747a4911b5d0d1784121b0af73139b6ec6f7df153f1c6af326401c6a57"
     }
   },
-  "generatedAt": "2026-11-22T01:13:11.642Z",
+  "generatedAt": "2026-12-24T05:52:28.053Z",
   "generatorVersion": 1
 }

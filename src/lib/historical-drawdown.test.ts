@@ -14,7 +14,7 @@ vi.mock('yahoo-finance2', () => {
   }
 })
 
-vi.mock('./fmp-client.js', () => ({
+vi.mock('./optional/fmp-advanced-client.js', () => ({
   getHistoricalPrices: mockFmpHistorical,
 }))
 

@@ -228,6 +228,63 @@ methodology version. No missing data defaults to zero or last-known data without
 Use unadjusted prices with explicit split/unit adjustments, or a separately verified consistent
 alternative; never combine adjusted prices with duplicated corporate actions.
 
+The initial AUD live valuation prototype is not release-ready. Its locked snapshot shares the live
+cash source/completeness review, rejects stale, unsupported, split-gated and archived accounts, and
+performs no provider calls under the lock. Non-AUD cash now uses dated RBA observations only,
+with verified series/currency identity, observation date, retrieval time and decimal inverse.
+Freshness counts RBA's NSW publication business days in `(observationDate, valuationDate]`;
+three days is accepted and four is stale. The calendar is bounded to 2026-2027 and versioned
+`rba-nsw-2026-2027-v1`; unknown coverage fails closed. Today's fixing is excluded before
+16:00 Sydney. Rates and converted cash round half-up to 12 decimal places.
+FX retrieval occurs between locked reads that compare source fingerprint, opening identity,
+cash audit revision, holdings, balances and valuation date; changed snapshots return 409.
+Missing currencies (including BRL), stale observations and unknown calendar coverage yield
+null values and affected totals, while stale provenance is retained. Existing tax-report FX
+caches are not read or written by valuation.
+
+The initial ASX AUD equity/ETF intraday path verifies Yahoo symbol, exchange, currency,
+quote kind, Sydney time zone, regular-market timestamp and positive finite price.
+Only same-session continuous-trading observations at most 20 minutes old can be used,
+and the provider must report `REGULAR`. Freshness is reassessed after the final locked
+snapshot; provider calls remain outside both locks. Metadata is retained when a quote
+cannot be used. The UI distinguishes observation time, retrieval time and valuation
+check time and explicitly marks cached offline results.
+The bounded `asx-cash-2026-2027-v1` calendar follows the official ASX Trade calendar,
+not NSW public/bank holidays. Randomized opening is gated until 10:00 Sydney, and ordinary
+closing/auction transitions are gated from 16:00 through 16:21:30. Published early-close
+days end normal trading at 14:10; later phases are gated pending verified auction times.
+No last-trade quote is certified as the official latest close: closed ASX sessions remain
+unavailable. This is partial intraday ASX support, not completed market
+provenance. Existing adjusted historical bars are not used to invent a closing valuation.
+Paid ASX closing data is deferred for the prototype. FMP's unadjusted EOD and profile
+requests returned HTTP 402 with the configured key; its global-coverage tier is a possible
+paid option, not a chosen dependency. EODHD documents a free personal-use EOD tier and
+raw close fields; ASX/ETF entitlement, official-close semantics, freshness, quotas and
+product/display rights remain unverified. It must not be enabled without resolving those
+gates. The absence of an approved source keeps affected values and totals unavailable.
+For Kraken crypto quoted directly in AUD or USD, the public recent-trades endpoint supplies the
+matching exchange pair, positive trade price and actual trade timestamp. Only observations
+at most 20 minutes old are accepted, and freshness is reassessed after the second snapshot.
+Requests run outside account locks. USD holdings additionally require the dated RBA USD
+observation under the cash FX policy; missing or stale FX leaves their AUD value unavailable
+and its provenance is displayed separately. Other crypto venues remain unavailable.
+The agreed initial scope covers ASX, US equities/ETFs, B3 and Kraken crypto. Quotes during
+trading and Kraken quotes must be at most 20 minutes old; closed exchanges require the verified
+latest session close and exchange calendar. FX observations must be no more than three
+Australian business days old. Unverifiable data leaves the affected component and total
+unavailable. Dated RBA conversion and direct Kraken AUD/USD trade quotes are implemented;
+market quote provenance, exchange calendars beyond the bounded ASX intraday slice and verified FX fallback coverage remain
+requirements, not prototype guarantees. Verified ASX latest-session closing provenance
+is deferred while independent foundation work proceeds.
+The dated entitlement reader now shares an end-of-day parcel quantity replay for ordinary
+and split-adjusted holdings, rejecting malformed acquisitions and oversales. An internal
+account-locked reader combines dated holdings with cash from the current effective audit
+history for completed Sydney days on or after the confirmed opening, requiring a current,
+complete, funded active account. It is not exposed or priced; corrections apply retroactively
+and the audit head identifies the current source, not a stored past revision. Existing split
+cash-completeness gates continue to apply. Historical and scheduled valuations and replacement history remain future work; existing
+synthetic portfolio snapshots must not be presented as sourced account values.
+
 ### Stock splits and consolidations (complete, released with explicit gates)
 
 The user approved a statement-supported initial slice for stock splits and consolidations.

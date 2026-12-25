@@ -6,13 +6,13 @@ import {
   handleValidationErrors,
 } from '../middleware/validation.js'
 import { authenticateToken } from '../middleware/auth.js'
+import { searchSymbol } from '../lib/fmp-client.js'
 import {
-  FmpUnavailableError,
-  screenStocks,
-  searchSymbol,
   getDividendsCalendar,
+  screenStocks,
   type ScreenerResult,
-} from '../lib/fmp-client.js'
+} from '../lib/optional/fmp-advanced-client.js'
+import { FmpUnavailableError } from '../lib/fmp-http.js'
 
 const router = Router()
 router.use(authenticateToken)

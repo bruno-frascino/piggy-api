@@ -166,6 +166,41 @@
       "duplicates": [],
       "enumMembers": [],
       "exports": [],
+      "file": "src/lib/account-valuation.ts",
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "col": 18,
+          "line": 25,
+          "name": "AccountValuationIssue",
+          "pos": 799
+        },
+        {
+          "col": 18,
+          "line": 36,
+          "name": "AccountValuationHolding",
+          "pos": 1017
+        },
+        {
+          "col": 18,
+          "line": 57,
+          "name": "AccountValuationCash",
+          "pos": 1564
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "binaries": [],
+      "catalog": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
       "file": "src/lib/cash-revisions.ts",
       "files": [],
       "namespaceMembers": [],

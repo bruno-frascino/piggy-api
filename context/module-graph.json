@@ -597,11 +597,13 @@
       ],
       "dependents": [
         "src/controllers/account-trades.ts",
+        "src/lib/account-valuation.ts",
         "src/lib/imports/service.ts",
         "src/controllers/opening-statements.ts",
         "src/controllers/tax-reports.integration.test.ts",
         "src/lib/cash-revisions.integration.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-account-inventory.ts",
         "src/lib/draft-cash-ledger.test.ts",
         "src/lib/draft-manual-trades.integration.test.ts",
         "src/lib/imports/service.integration.test.ts",
@@ -687,12 +689,14 @@
         "src/lib/cash-revisions.ts",
         "src/lib/draft-trade-command.ts",
         "src/lib/draft-cash-evidence.ts",
+        "src/lib/account-valuation.ts",
         "src/lib/account-cash-transfer.test.ts",
         "src/lib/account-fx-command.test.ts",
         "src/lib/cash-ledger.test.ts",
         "src/lib/cash-revisions.test.ts",
         "src/lib/draft-cash-evidence.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-account-inventory.ts",
         "src/lib/draft-cash-ledger.test.ts",
         "src/lib/opening-confirmation-service.test.ts",
         "src/lib/position-mutations.integration.test.ts"
@@ -733,11 +737,16 @@
         "src/lib/cash-revisions.ts",
         "src/lib/draft-cash-evidence.ts",
         "src/lib/position-service.ts",
+        "src/lib/account-valuation.ts",
+        "src/lib/asx-valuation-quote.ts",
+        "src/lib/asx-trading-calendar.ts",
+        "src/lib/fx-rates.ts",
         "src/lib/position-derived-values.ts",
         "src/lib/opening-statements.ts",
         "src/lib/live-acquisition-corrections.ts",
         "src/lib/cgt-engine.ts",
         "src/lib/accounting-preview.test.ts",
+        "src/lib/historical-account-inventory.ts",
         "src/lib/opening-confirmation-service.test.ts"
       ],
       "orphan": false,
@@ -766,6 +775,12 @@
         "src/lib/draft-cash-evidence.ts",
         "src/lib/position-service.ts",
         "src/controllers/accounting-preview.test.ts",
+        "src/lib/account-valuation.ts",
+        "src/lib/asx-valuation-quote.ts",
+        "src/lib/asx-trading-calendar.ts",
+        "src/lib/fx-rates.ts",
+        "src/lib/rba-publication-calendar.ts",
+        "src/lib/kraken-valuation-quote.ts",
         "src/lib/historical-drawdown.ts",
         "src/lib/live-acquisition-corrections.ts",
         "src/lib/statistics-engine.ts",
@@ -773,6 +788,7 @@
         "src/controllers/positions.test.ts",
         "src/controllers/statistics.test.ts",
         "src/lib/cgt-engine.test.ts",
+        "src/lib/historical-account-inventory.ts",
         "src/lib/position-service.test.ts",
         "src/lib/statistics-engine.test.ts",
         "src/lib/stored-parcel-inventory.test.ts"
@@ -960,6 +976,7 @@
       ],
       "dependents": [
         "src/lib/draft-cash-ledger.ts",
+        "src/lib/account-valuation.ts",
         "src/lib/trading-account-mutations.ts",
         "src/lib/imports/service.ts",
         "src/lib/position-derived-values.ts",
@@ -968,6 +985,7 @@
         "src/lib/position-mutations.ts",
         "src/controllers/tax-reports.ts",
         "src/lib/account-lock.test.ts",
+        "src/lib/historical-account-inventory.ts",
         "src/lib/user-lifecycle.integration.test.ts",
         "src/lib/user-lock.test.ts"
       ],
@@ -1313,13 +1331,14 @@
         "src/lib/position-service.ts",
         "src/middleware/auth.ts",
         "src/controllers/accounts.ts",
+        "src/lib/account-valuation.ts",
+        "src/lib/fx-rates.ts",
         "src/lib/trading-account-mutations.ts",
         "src/controllers/auth.ts",
         "src/lib/account-deletion.ts",
         "src/lib/password-reset.ts",
         "src/controllers/exchanges.ts",
         "src/lib/imports/service.ts",
-        "src/lib/fx-rates.ts",
         "src/lib/position-derived-values.ts",
         "src/controllers/imports.ts",
         "src/lib/opening-statements.ts",
@@ -1341,6 +1360,7 @@
         "src/lib/cash-revisions.integration.test.ts",
         "src/lib/cgt-split.integration.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-account-inventory.ts",
         "src/lib/draft-manual-trades.integration.test.ts",
         "src/lib/imports/service.integration.test.ts",
         "src/lib/opening-statements.integration.test.ts",
@@ -1452,6 +1472,7 @@
         "src/lib/cgt-engine.ts",
         "src/lib/cgt-split.integration.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-account-inventory.ts",
         "src/lib/stored-parcel-inventory.test.ts"
       ],
       "orphan": false,
@@ -2346,6 +2367,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "../lib/account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-valuation.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "../lib/accounting-preview-service.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/accounting-preview-service.ts",
@@ -2444,6 +2482,482 @@
       ],
       "orphan": false,
       "source": "src/controllers/accounts.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./account-lock.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-lock.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./asx-valuation-quote.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/asx-valuation-quote.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./cash-ledger.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/cash-ledger.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./draft-cash-ledger.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/draft-cash-ledger.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fx-rates.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fx-rates.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./kraken-valuation-quote.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/kraken-valuation-quote.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./prisma.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/prisma.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/controllers/accounts.ts",
+        "src/lib/account-valuation.test.ts",
+        "src/lib/draft-cash-ledger.integration.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/account-valuation.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./asx-trading-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/asx-trading-calendar.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/account-valuation.ts",
+        "src/lib/account-valuation.test.ts",
+        "src/lib/asx-valuation-quote.test.ts",
+        "src/lib/draft-cash-ledger.integration.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/asx-valuation-quote.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/asx-valuation-quote.ts",
+        "src/lib/asx-trading-calendar.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/asx-trading-calendar.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./optional/fmp-advanced-client.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/optional/fmp-advanced-client.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./prisma.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/prisma.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./rba-publication-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/rba-publication-calendar.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/account-valuation.ts",
+        "src/lib/imports/service.ts",
+        "src/lib/crypto/pricing.ts",
+        "src/lib/cgt-engine.ts",
+        "src/lib/account-valuation.test.ts",
+        "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/fx-rates.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/fx-rates.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "../fmp-http.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fmp-http.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/fx-rates.ts",
+        "src/lib/crypto/pricing.ts",
+        "src/lib/historical-drawdown.ts",
+        "src/controllers/screener.ts",
+        "src/lib/optional/fmp-advanced-client.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/optional/fmp-advanced-client.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [],
+      "dependents": [
+        "src/lib/optional/fmp-advanced-client.ts",
+        "src/lib/fmp-client.ts",
+        "src/controllers/screener.ts",
+        "src/controllers/stocks.ts",
+        "src/controllers/screener.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/fmp-http.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/fx-rates.ts",
+        "src/lib/rba-publication-calendar.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/rba-publication-calendar.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/account-valuation.ts",
+        "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/kraken-valuation-quote.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/kraken-valuation-quote.ts",
       "valid": true
     },
     {
@@ -3241,6 +3755,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "../optional/fmp-advanced-client.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/optional/fmp-advanced-client.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./symbols.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/crypto/symbols.ts",
@@ -3257,21 +3788,6 @@
       "valid": true
     },
     {
-      "dependencies": [],
-      "dependents": [
-        "src/lib/crypto/pricing.ts",
-        "src/lib/fx-rates.ts",
-        "src/lib/historical-drawdown.ts",
-        "src/controllers/screener.ts",
-        "src/controllers/stocks.ts",
-        "src/controllers/screener.test.ts",
-        "src/lib/fmp-client.test.ts"
-      ],
-      "orphan": false,
-      "source": "src/lib/fmp-client.ts",
-      "valid": true
-    },
-    {
       "dependencies": [
         {
           "circular": false,
@@ -3285,37 +3801,20 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
-          "module": "./fmp-client.js",
+          "module": "./fmp-http.js",
           "moduleSystem": "es6",
-          "resolved": "src/lib/fmp-client.ts",
-          "valid": true
-        },
-        {
-          "circular": false,
-          "coreModule": false,
-          "couldNotResolve": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "dynamic": false,
-          "exoticallyRequired": false,
-          "followable": true,
-          "matchesDoNotFollow": false,
-          "module": "./prisma.js",
-          "moduleSystem": "es6",
-          "resolved": "src/lib/prisma.ts",
+          "resolved": "src/lib/fmp-http.ts",
           "valid": true
         }
       ],
       "dependents": [
-        "src/lib/imports/service.ts",
         "src/lib/crypto/pricing.ts",
-        "src/lib/cgt-engine.ts",
-        "src/lib/fx-rates.test.ts"
+        "src/controllers/screener.ts",
+        "src/controllers/stocks.ts",
+        "src/lib/fmp-client.test.ts"
       ],
       "orphan": false,
-      "source": "src/lib/fx-rates.ts",
+      "source": "src/lib/fmp-client.ts",
       "valid": true
     },
     {
@@ -3349,9 +3848,9 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
-          "module": "./fmp-client.js",
+          "module": "./optional/fmp-advanced-client.js",
           "moduleSystem": "es6",
-          "resolved": "src/lib/fmp-client.ts",
+          "resolved": "src/lib/optional/fmp-advanced-client.ts",
           "valid": true
         }
       ],
@@ -4702,6 +5201,40 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "../lib/fmp-http.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fmp-http.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "../lib/optional/fmp-advanced-client.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/optional/fmp-advanced-client.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "../lib/prisma.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/prisma.ts",
@@ -4926,6 +5459,23 @@
           "module": "../lib/fmp-client.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/fmp-client.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "../lib/fmp-http.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fmp-http.ts",
           "valid": true
         },
         {
@@ -5595,9 +6145,9 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
-          "module": "../lib/fmp-client.js",
+          "module": "../lib/fmp-http.js",
           "moduleSystem": "es6",
-          "resolved": "src/lib/fmp-client.ts",
+          "resolved": "src/lib/fmp-http.ts",
           "valid": true
         },
         {
@@ -6531,6 +7081,65 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-valuation.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./asx-valuation-quote.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/asx-valuation-quote.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fx-rates.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fx-rates.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/account-valuation.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./accounting-preview.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/accounting-preview.ts",
@@ -6540,6 +7149,56 @@
       "dependents": [],
       "orphan": false,
       "source": "src/lib/accounting-preview.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./asx-trading-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/asx-trading-calendar.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/asx-trading-calendar.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./asx-valuation-quote.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/asx-valuation-quote.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/asx-valuation-quote.test.ts",
       "valid": true
     },
     {
@@ -7103,9 +7762,43 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-valuation.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./accounting-preview-service.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/accounting-preview-service.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./asx-valuation-quote.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/asx-valuation-quote.ts",
           "valid": true
         },
         {
@@ -7174,6 +7867,57 @@
           "module": "./draft-cash-ledger.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/draft-cash-ledger.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fx-rates.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fx-rates.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-inventory.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-inventory.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./kraken-valuation-quote.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/kraken-valuation-quote.ts",
           "valid": true
         },
         {
@@ -7316,6 +8060,136 @@
       "dependents": [],
       "orphan": false,
       "source": "src/lib/draft-cash-ledger.integration.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./account-lock.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-lock.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./cash-ledger.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/cash-ledger.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./draft-cash-ledger.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/draft-cash-ledger.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./prisma.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/prisma.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./stored-parcel-inventory.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/stored-parcel-inventory.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-account-inventory.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/historical-account-inventory.ts",
       "valid": true
     },
     {
@@ -7644,6 +8518,31 @@
       "dependents": [],
       "orphan": false,
       "source": "src/lib/fx-rates.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-inventory.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-inventory.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/historical-account-inventory.test.ts",
       "valid": true
     },
     {
@@ -8023,6 +8922,31 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./kraken-valuation-quote.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/kraken-valuation-quote.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/kraken-valuation-quote.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./live-acquisition-corrections.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/live-acquisition-corrections.ts",
@@ -8326,6 +9250,31 @@
       "dependents": [],
       "orphan": false,
       "source": "src/lib/opening-statements.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fmp-advanced-client.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/optional/fmp-advanced-client.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/optional/fmp-advanced-client.test.ts",
       "valid": true
     },
     {
@@ -8728,6 +9677,31 @@
       "dependents": [],
       "orphan": false,
       "source": "src/lib/position-service.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./rba-publication-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/rba-publication-calendar.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/rba-publication-calendar.test.ts",
       "valid": true
     },
     {
@@ -9319,8 +10293,8 @@
         }
       ]
     },
-    "totalCruised": 161,
-    "totalDependenciesCruised": 438,
+    "totalCruised": 176,
+    "totalDependenciesCruised": 485,
     "violations": [],
     "warn": 0
   }
