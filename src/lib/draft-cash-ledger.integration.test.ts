@@ -6591,6 +6591,8 @@ describe.skipIf(!enabled)(
         await import('./historical-valuation-revisions.js')
       const { readRecordedFixturePortfolioSnapshot } =
         await import('./recorded-fixture-portfolio-snapshot.js')
+      const { calculateRecordedFixtureXirr } =
+        await import('./recorded-fixture-xirr.js')
       const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
       const first = await fixture('100')
       const second = await fixture('50')
@@ -6643,6 +6645,11 @@ describe.skipIf(!enabled)(
       })
       expect(snapshot.opening.accounts).toEqual(snapshot.period.flows.accounts)
       expect(snapshot.closing.accounts).toEqual(snapshot.period.flows.accounts)
+      expect(calculateRecordedFixtureXirr(snapshot)).toMatchObject({
+        status: 'AVAILABLE',
+        inputVerification: 'CALLER_ASSERTED',
+        value: '0.000000000000',
+      })
       await postAccountCapitalFlow(
         first.userId,
         first.accountId,
@@ -6652,12 +6659,17 @@ describe.skipIf(!enabled)(
           amount: '5',
         })
       )
-      expect(await read()).toMatchObject({
+      const stale = await read()
+      expect(stale).toMatchObject({
         valuationStatus: 'UNAVAILABLE',
         closing: {
           status: 'UNAVAILABLE',
           issues: [{ accountId: first.accountId, reason: 'STALE_REVISION' }],
         },
+      })
+      expect(calculateRecordedFixtureXirr(stale)).toMatchObject({
+        status: 'UNAVAILABLE',
+        reason: 'BOUNDARY_VALUATION_UNAVAILABLE',
       })
     })
 

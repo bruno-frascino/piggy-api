@@ -1773,6 +1773,15 @@
     "startLine": 40
   },
   {
+    "endLine": 9,
+    "file": "src/lib/fixture-xirr.ts",
+    "jsdoc": "",
+    "kind": "VariableDeclaration",
+    "name": "MAX_FIXTURE_XIRR_FLOWS",
+    "signature": "MAX_FIXTURE_XIRR_FLOWS = 100",
+    "startLine": 9
+  },
+  {
     "endLine": 158,
     "file": "src/lib/fixture-xirr.ts",
     "jsdoc": "Fixture-only XIRR; closing value must include all closing-date flows.",
@@ -3139,6 +3148,15 @@
     "name": "readRecordedFixtureValuationAggregate",
     "signature": "export async function readRecordedFixtureValuationAggregate( userId: string, selectedAccountIds: string[], date: string )",
     "startLine": 143
+  },
+  {
+    "endLine": 76,
+    "file": "src/lib/recorded-fixture-xirr.ts",
+    "jsdoc": "Fixture-only calculation. The caller must revalidate snapshot freshness and all sources.",
+    "kind": "FunctionDeclaration",
+    "name": "calculateRecordedFixtureXirr",
+    "signature": "export function calculateRecordedFixtureXirr(snapshot: FixtureSnapshot)",
+    "startLine": 32
   },
   {
     "endLine": 65,

@@ -215,6 +215,11 @@ not a claim that code, deployment or release gates have already passed.
       checks matching account heads and reports unavailable boundary valuations without
       calculating a return. Recorded flows remain in their native currencies, valuations
       are caller-asserted, and the snapshot can become stale after the locks are released.
+      An internal fixture adapter can pass an AUD-only snapshot's dated flows and complete
+      boundaries to the fixture XIRR kernel. Non-AUD flows, unavailable boundaries, excessive
+      flow counts and amounts outside the kernel's precision remain unavailable; no FX is
+      inferred. The caller must revalidate snapshot freshness and source evidence, and this
+      adapter does not enable production returns or exact flow-boundary TWR.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
       flow-boundary data, unsupported events and incomplete accounts explicitly unavailable.

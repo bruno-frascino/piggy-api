@@ -6,7 +6,7 @@ import {
 
 const XirrDecimal = AccountingDecimal.clone({ precision: 80 })
 const DAY_MS = 86_400_000
-const MAX_FLOWS = 100
+export const MAX_FIXTURE_XIRR_FLOWS = 100
 const LOG_RATE_BOUND = 25
 const MAX_ITERATIONS = 160
 
@@ -67,7 +67,7 @@ export function calculateFixtureXirr(input: FixtureXirrInput) {
   if (
     closingDay <= openingDay ||
     !Array.isArray(input.flows) ||
-    input.flows.length > MAX_FLOWS ||
+    input.flows.length > MAX_FIXTURE_XIRR_FLOWS ||
     !['COMPLETE', 'INCOMPLETE'].includes(input.sourceCompleteness)
   )
     throw new Error('XIRR period or completeness is invalid')
