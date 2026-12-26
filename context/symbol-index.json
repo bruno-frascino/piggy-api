@@ -1737,6 +1737,15 @@
     "startLine": 256
   },
   {
+    "endLine": 130,
+    "file": "src/lib/fixture-flow-classification.ts",
+    "jsdoc": "Classifies one caller-asserted fixture event, not an effective ledger history.",
+    "kind": "FunctionDeclaration",
+    "name": "classifyFixtureFlow",
+    "signature": "export function classifyFixtureFlow(input:",
+    "startLine": 42
+  },
+  {
     "endLine": 212,
     "file": "src/lib/fixture-performance.ts",
     "jsdoc": "Fixture-only calculation; callers must verify completeness and source provenance.",

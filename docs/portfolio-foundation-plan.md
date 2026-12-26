@@ -177,8 +177,10 @@ not a claim that code, deployment or release gates have already passed.
       including transfer cancellation for selected accounts, gain, TWR, XIRR convergence
       and ambiguity, missing inputs, and risk sample/calendar policy. An internal
       fixture-only gain and exact-flow-boundary TWR kernel now tests caller-asserted AUD
-      inputs; it neither classifies flows nor verifies source completeness. XIRR,
-      selected-account transfer cancellation and risk remain outstanding. Do not expose them
+      inputs. A separate fixture-only classifier handles basic selected-account funding,
+      same-currency paired transfers and internal events. Neither verifies source completeness
+      or reads effective ledger history. Production flow integration, XIRR and risk remain
+      outstanding. Do not expose them
       as production results without the eligible valuation and flow evidence required by 5B.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
@@ -973,6 +975,14 @@ to 12 decimal places, half away from zero. Amounts use the accounting amount for
 must be UTC with seconds and optional milliseconds. All output is `CALLER_ASSERTED`, not verified.
 There is no production integration or public endpoint, and the remaining 5A work and 5B
 release gates are unchanged.
+
+The fixture flow classifier accepts one caller-asserted event and explicit selected account IDs.
+Deposits and withdrawals are external only for selected accounts. A transfer is one atomic,
+same-currency paired principal: it cancels when both accounts are selected, is external when
+exactly one is selected, and is outside scope otherwise. A supplied principal is already in AUD;
+an external flow without one is unavailable. Transfer fees, trades, income, FX and reinvestments
+are not capital flows. The caller must separately supply fee effects, event timing, effective
+revisions, ownership and completeness; no currency conversion or source verification occurs.
 
 Exit gate: contributions/withdrawals do not improve or damage return artificially;
 reinvestment does not create duplicate income; known reference TWR/XIRR results pass.

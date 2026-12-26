@@ -795,6 +795,7 @@
         "src/lib/historical-account-inventory.ts",
         "src/lib/historical-valuation-job.ts",
         "src/lib/historical-account-valuation.ts",
+        "src/lib/fixture-flow-classification.ts",
         "src/lib/fixture-performance.ts",
         "src/lib/position-service.test.ts",
         "src/lib/statistics-engine.test.ts",
@@ -8789,6 +8790,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./fixture-flow-classification.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-flow-classification.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./fixture-performance.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/fixture-performance.ts",
@@ -8797,7 +8815,7 @@
       ],
       "dependents": [],
       "orphan": false,
-      "source": "src/lib/fixture-performance.test.ts",
+      "source": "src/lib/fixture-flow-classification.test.ts",
       "valid": true
     },
     {
@@ -8821,10 +8839,63 @@
         }
       ],
       "dependents": [
+        "src/lib/fixture-flow-classification.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/fixture-flow-classification.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/fixture-flow-classification.test.ts",
         "src/lib/fixture-performance.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/fixture-performance.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-performance.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-performance.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/fixture-performance.test.ts",
       "valid": true
     },
     {
@@ -10793,8 +10864,8 @@
         }
       ]
     },
-    "totalCruised": 184,
-    "totalDependenciesCruised": 509,
+    "totalCruised": 186,
+    "totalDependenciesCruised": 512,
     "violations": [],
     "warn": 0
   }

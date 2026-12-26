@@ -463,6 +463,15 @@ calculable gain. The result is explicitly `CALLER_ASSERTED`: the kernel cannot e
 completeness, classify or cancel flows, or authenticate any observation. It is not connected
 to production returns, an API or a scheduler.
 
+The separate fixture-only classifier handles one caller-asserted event against an explicit
+account selection. Deposit and withdrawal principal is signed external capital when selected;
+a single atomic same-currency transfer cancels when both endpoints are selected and is signed
+external principal when only one is selected. Trades, fees, income, FX and reinvestments are
+not capital flows. Missing AUD principal makes an external flow unavailable, rather than zero;
+internal transfer cancellation does not require an AUD amount. The caller remains responsible
+for effective revisions, paired transfer identity, event timing, ownership, completeness,
+conversion and source evidence. This classification alone does not establish a usable return.
+
 ## Concrete schema proposal for review (not a migration)
 
 Names below describe proposed records; implementation can consolidate fields where appropriate.
