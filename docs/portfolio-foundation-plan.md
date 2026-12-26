@@ -179,8 +179,9 @@ not a claim that code, deployment or release gates have already passed.
       fixture-only gain and exact-flow-boundary TWR kernel now tests caller-asserted AUD
       inputs. A separate fixture-only classifier handles basic selected-account funding,
       same-currency paired transfers and internal events. Neither verifies source completeness
-      or reads effective ledger history. Production flow integration, XIRR and risk remain
-      outstanding. Do not expose them
+      or reads effective ledger history. A bounded fixture-only XIRR solver handles the
+      single-sign-change case conservatively. Production flow integration, multi-sign-change
+      XIRR policy and risk remain outstanding. Do not expose them
       as production results without the eligible valuation and flow evidence required by 5B.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
@@ -983,6 +984,16 @@ exactly one is selected, and is outside scope otherwise. A supplied principal is
 an external flow without one is unavailable. Transfer fees, trades, income, FX and reinvestments
 are not capital flows. The caller must separately supply fee effects, event timing, effective
 revisions, ownership and completeness; no currency conversion or source verification occurs.
+
+The fixture XIRR solver uses caller-asserted dates, AUD values and signed external flows with
+the ACT/365 investor-perspective equation. It accepts up to 100 ordered interior flows,
+aggregates flows on the same UTC date, and only solves cash-flow sequences with exactly one
+sign change. Multiple sign changes are unavailable even when a unique root might exist.
+It bisects `log(1 + rate)` within `[-25, 25]`, with at most 160 iterations, and reports
+out-of-range or non-convergent cases rather than guessing. Available annualised fractional
+returns are rounded to 12 decimal places; cases whose rounded bracket cannot be resolved,
+including an exact rounding boundary, are unavailable. This is a numerical fixture calculation,
+not a production solver or verification of input timing, completeness, provenance or FX.
 
 Exit gate: contributions/withdrawals do not improve or damage return artificially;
 reinvestment does not create duplicate income; known reference TWR/XIRR results pass.

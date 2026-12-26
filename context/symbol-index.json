@@ -1755,6 +1755,15 @@
     "startLine": 115
   },
   {
+    "endLine": 158,
+    "file": "src/lib/fixture-xirr.ts",
+    "jsdoc": "Fixture-only XIRR for caller-asserted dates, values, flows and completeness.",
+    "kind": "FunctionDeclaration",
+    "name": "calculateFixtureXirr",
+    "signature": "export function calculateFixtureXirr(input: FixtureXirrInput)",
+    "startLine": 64
+  },
+  {
     "endLine": 9,
     "file": "src/lib/fmp-client.ts",
     "jsdoc": "",

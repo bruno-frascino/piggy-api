@@ -472,6 +472,17 @@ internal transfer cancellation does not require an AUD amount. The caller remain
 for effective revisions, paired transfer identity, event timing, ownership, completeness,
 conversion and source evidence. This classification alone does not establish a usable return.
 
+An internal fixture-only XIRR solver accepts caller-asserted AUD values and signed external
+flows, using dates and ACT/365. It combines same-day flows, allows at most 100 ordered
+strictly interior flows, and only attempts cases with exactly one sign change. Multiple
+sign changes are conservatively unavailable, not proof of multiple roots. Bisection is
+limited to 160 iterations and `log(1 + rate)` in `[-25, 25]`; missing data, roots outside
+that range and non-convergence are explicit unavailable outcomes. Available annualised
+fractional rates are numerical approximations rounded to 12 decimal places; an unresolved
+rounding boundary is unavailable. Dates, completeness, cash-flow identity, AUD conversion
+and provenance remain caller assertions; this is not production return integration or a
+complete multi-root policy.
+
 ## Concrete schema proposal for review (not a migration)
 
 Names below describe proposed records; implementation can consolidate fields where appropriate.
