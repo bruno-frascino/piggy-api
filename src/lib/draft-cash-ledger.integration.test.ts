@@ -4548,9 +4548,16 @@ describe.skipIf(!enabled)(
         readLiveReinvestmentReview,
         correctLiveReinvestment,
       } = await import('./draft-cash-ledger.js')
+      const { readHistoricalAccountInventory } =
+        await import('./historical-account-inventory.js')
       const f = await fixture('100', false, false, true)
       if (!f.incomeAssetId) throw new Error('Missing fixture holding')
       await confirmCashLedger(f.accountId, f.statementId)
+      const originalStatement =
+        await prisma.accountOpeningStatement.findUniqueOrThrow({
+          where: { id: f.statementId },
+          include: { parcels: { orderBy: { id: 'asc' } } },
+        })
       const split = await postAccountSplit(f.userId, f.accountId, {
         idempotencyKey: `split-${randomUUID()}`,
         assetId: f.incomeAssetId,
@@ -4592,6 +4599,22 @@ describe.skipIf(!enabled)(
         reinvestment
       )
       const head = await readLiveCapitalOperations(f.userId, f.accountId)
+      const splitBeforeFailure =
+        await prisma.accountSplitAction.findUniqueOrThrow({
+          where: { id: split.actionId },
+          include: { effects: true },
+        })
+      expect(head).toMatchObject({
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+        replay: { funded: true, balances: [{ endingAmount: '104' }] },
+      })
+      expect(head.sourceReviewIssues).toContainEqual(
+        expect.objectContaining({ code: 'SPLIT_REPLAY_UNSUPPORTED' })
+      )
+      await expect(
+        readHistoricalAccountInventory(f.userId, f.accountId, '2026-10-03')
+      ).rejects.toMatchObject({ status: 409 })
       const reversal = {
         idempotencyKey: `reverse-${randomUUID()}`,
         actionId: split.actionId,
@@ -4608,6 +4631,19 @@ describe.skipIf(!enabled)(
           where: { accountId: f.accountId },
         })
       ).toBe(0)
+      const unchanged = await readLiveCapitalOperations(f.userId, f.accountId)
+      expect(unchanged).toMatchObject({
+        auditNumber: head.auditNumber,
+        sourceFingerprint: head.sourceFingerprint,
+        cashCompleteness: 'INCOMPLETE',
+        replay: head.replay,
+      })
+      expect(
+        await prisma.accountSplitAction.findUniqueOrThrow({
+          where: { id: split.actionId },
+          include: { effects: true },
+        })
+      ).toEqual(splitBeforeFailure)
 
       const review = await readLiveReinvestmentReview(
         f.userId,
@@ -4637,6 +4673,96 @@ describe.skipIf(!enabled)(
           expectedSourceFingerprint: refreshed.sourceFingerprint,
         })
       ).resolves.toMatchObject({ created: true, actionId: split.actionId })
+      expect(
+        await readLiveCapitalOperations(f.userId, f.accountId)
+      ).toMatchObject({
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+        replay: { funded: true, balances: [{ endingAmount: '100' }] },
+      })
+      await expect(
+        readHistoricalAccountInventory(f.userId, f.accountId, '2026-10-03')
+      ).rejects.toMatchObject({ status: 409 })
+      expect(
+        await prisma.accountOpeningStatement.findUniqueOrThrow({
+          where: { id: f.statementId },
+          include: { parcels: { orderBy: { id: 'asc' } } },
+        })
+      ).toEqual(originalStatement)
+    })
+
+    it('rejects a stale split-reversal head without changing cash history', async () => {
+      const {
+        postAccountCapitalFlow,
+        postAccountSplit,
+        readLiveCapitalOperations,
+        reverseAccountSplit,
+      } = await import('./draft-cash-ledger.js')
+      const { readHistoricalAccountInventory } =
+        await import('./historical-account-inventory.js')
+      const f = await fixture('100', false, false, true)
+      if (!f.incomeAssetId) throw new Error('Missing fixture holding')
+      await confirmCashLedger(f.accountId, f.statementId)
+      const split = await postAccountSplit(f.userId, f.accountId, {
+        idempotencyKey: randomUUID(),
+        assetId: f.incomeAssetId,
+        effectiveDate: '2026-10-02',
+        newUnits: '2',
+        oldUnits: '1',
+        sourceReference: `split-statement-${randomUUID()}`,
+        statementConfirmed: true,
+      })
+      const previous = await readLiveCapitalOperations(f.userId, f.accountId)
+      await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-03', amount: '10' })
+      )
+      const current = await readLiveCapitalOperations(f.userId, f.accountId)
+      const reversal = {
+        idempotencyKey: randomUUID(),
+        actionId: split.actionId,
+        expectedAuditNumber: previous.auditNumber,
+        expectedSourceFingerprint: previous.sourceFingerprint,
+        reason: 'Correct split statement',
+        reversalConfirmed: true,
+      }
+      await expect(
+        reverseAccountSplit(f.userId, f.accountId, reversal)
+      ).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining('audit head changed'),
+      })
+      expect(
+        await prisma.accountSplitReversal.count({
+          where: { accountId: f.accountId },
+        })
+      ).toBe(0)
+      expect(
+        await readLiveCapitalOperations(f.userId, f.accountId)
+      ).toMatchObject({
+        auditNumber: current.auditNumber,
+        sourceFingerprint: current.sourceFingerprint,
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+        replay: { funded: true, balances: [{ endingAmount: '110' }] },
+      })
+      await reverseAccountSplit(f.userId, f.accountId, {
+        ...reversal,
+        idempotencyKey: randomUUID(),
+        expectedAuditNumber: current.auditNumber,
+        expectedSourceFingerprint: current.sourceFingerprint,
+      })
+      expect(
+        await readLiveCapitalOperations(f.userId, f.accountId)
+      ).toMatchObject({
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+        replay: { funded: true, balances: [{ endingAmount: '110' }] },
+      })
+      await expect(
+        readHistoricalAccountInventory(f.userId, f.accountId, '2026-10-03')
+      ).rejects.toMatchObject({ status: 409 })
     })
 
     it('rejects reversal while a later active split depends on the target action', async () => {

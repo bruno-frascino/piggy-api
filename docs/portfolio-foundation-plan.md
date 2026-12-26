@@ -1058,6 +1058,10 @@ An entirely reversed split remains retained: its current source review is still 
 and historical inventory, recorded period snapshots and live valuation remain blocked even
 before any replacement split is posted. A source review racing the reversal sees either
 the original or reversed audit head, not a mixture.
+Additional database characterization covers a split-dependent reinvestment, including
+cash replay and rollback when its reversal is blocked, and a stale split-reversal head
+after a cash posting. After the dependency or stale head is resolved, reversal retains
+the split fence and historical inventory remains unavailable.
 Live valuation now also has its own retained-split fence after cash review, so a future
 cash-certification change cannot implicitly enable valuation without a verified price
 basis. The tests do not establish complete reversal, correction, dependency or writer
