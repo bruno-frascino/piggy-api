@@ -1017,6 +1017,11 @@ metrics unavailable; missing risk-free input or zero variance makes Sharpe unava
 A terminal total loss retains a 100% drawdown but prohibits annualisation. None of the
 fixture's inputs, sample-quality threshold or outputs is approved for production presentation.
 
+Synthetic integration tests connect cash-only fixture valuations, selected-account aggregation,
+funding and transfer classification, gain/TWR, XIRR and daily risk. They cover a missing FX
+observation and ensure a deposit is not treated as investment return. These cases demonstrate
+fixture interoperability only; they do not prove source eligibility or production readiness.
+
 Exit gate: contributions/withdrawals do not improve or damage return artificially;
 reinvestment does not create duplicate income; known reference TWR/XIRR results pass.
 

@@ -8496,7 +8496,8 @@
         "src/lib/historical-valuation-revisions.ts",
         "src/lib/fixture-valuation-aggregate.test.ts",
         "src/lib/historical-account-inventory.test.ts",
-        "src/lib/historical-account-valuation.test.ts"
+        "src/lib/historical-account-valuation.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/historical-account-valuation.ts",
@@ -8843,7 +8844,8 @@
         }
       ],
       "dependents": [
-        "src/lib/fixture-flow-classification.test.ts"
+        "src/lib/fixture-flow-classification.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/fixture-flow-classification.ts",
@@ -8871,7 +8873,8 @@
       ],
       "dependents": [
         "src/lib/fixture-flow-classification.test.ts",
-        "src/lib/fixture-performance.test.ts"
+        "src/lib/fixture-performance.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/fixture-performance.ts",
@@ -8948,7 +8951,8 @@
         }
       ],
       "dependents": [
-        "src/lib/fixture-risk.test.ts"
+        "src/lib/fixture-risk.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/fixture-risk.ts",
@@ -9017,7 +9021,8 @@
         }
       ],
       "dependents": [
-        "src/lib/fixture-valuation-aggregate.test.ts"
+        "src/lib/fixture-valuation-aggregate.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/fixture-valuation-aggregate.ts",
@@ -9069,7 +9074,8 @@
         }
       ],
       "dependents": [
-        "src/lib/fixture-xirr.test.ts"
+        "src/lib/fixture-xirr.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/fixture-xirr.ts",
@@ -10087,6 +10093,116 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./fixture-flow-classification.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-flow-classification.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-performance.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-performance.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-risk.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-risk.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-valuation-aggregate.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-valuation-aggregate.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-xirr.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-xirr.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-valuation.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/portfolio-fixture-integration.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./portfolio-snapshot.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/portfolio-snapshot.ts",
@@ -11041,8 +11157,8 @@
         }
       ]
     },
-    "totalCruised": 192,
-    "totalDependenciesCruised": 519,
+    "totalCruised": 193,
+    "totalDependenciesCruised": 525,
     "violations": [],
     "warn": 0
   }

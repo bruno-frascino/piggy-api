@@ -10,11 +10,11 @@
     },
     "module-graph.json": {
       "path": "context/module-graph.json",
-      "sha256": "9ffce1def33746b1f060270832f2fca09d2b297d7708d2626e33065dad2db536"
+      "sha256": "b3544f94e8d58dcaaec9e1b21021c43d95de6d17de3e6eb1958af2bfd79748e2"
     },
     "module-graph.md": {
       "path": "context/module-graph.md",
-      "sha256": "8c4a321e620c3317ffb92dafdf875d4b0cd2a518db015c4919a26cf8735a1326"
+      "sha256": "8ef0300205a8f9526d9c2420c9d86b5aa03adcb6d2a1c26e834426e4eff3e135"
     },
     "openapi.json": {
       "path": "context/openapi.json",
@@ -29,6 +29,6 @@
       "sha256": "4798ed70d72fc70145a2153da76415a30c7854f09334eb759f64f91f26cf3bdd"
     }
   },
-  "generatedAt": "2026-12-26T03:37:08.601Z",
+  "generatedAt": "2026-12-26T03:39:06.658Z",
   "generatorVersion": 1
 }
