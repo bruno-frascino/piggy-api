@@ -1775,7 +1775,7 @@
   {
     "endLine": 158,
     "file": "src/lib/fixture-xirr.ts",
-    "jsdoc": "Fixture-only XIRR for caller-asserted dates, values, flows and completeness.",
+    "jsdoc": "Fixture-only XIRR; closing value must include all closing-date flows.",
     "kind": "FunctionDeclaration",
     "name": "calculateFixtureXirr",
     "signature": "export function calculateFixtureXirr(input: FixtureXirrInput)",

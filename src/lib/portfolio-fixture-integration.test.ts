@@ -128,6 +128,36 @@ describe('synthetic accounting foundation integration', () => {
     expect(result).not.toHaveProperty('totalValueAud')
   })
 
+  it('includes a closing-day deposit once in the dated fixture return', () => {
+    const opening = selectedValue('2025-01-01', '1000', '0')
+    const closing = selectedValue('2026-01-01', '1400', '200')
+    const deposit = classifyFixtureFlow({
+      selectedAccountIds: ['a', 'b'],
+      event: { type: 'DEPOSIT', accountId: 'b', principalAud: '500' },
+    })
+    if (
+      opening.status !== 'AVAILABLE' ||
+      closing.status !== 'AVAILABLE' ||
+      deposit.status !== 'EXTERNAL'
+    )
+      throw new Error('Expected complete synthetic inputs')
+
+    expect(
+      calculateFixtureXirr({
+        opening: { date: '2025-01-01', valueAud: opening.totalValueAud },
+        closing: { date: '2026-01-01', valueAud: closing.totalValueAud },
+        flows: [
+          { date: '2026-01-01', externalFlowAud: deposit.externalFlowAud },
+        ],
+        sourceCompleteness: 'COMPLETE',
+      })
+    ).toMatchObject({
+      inputVerification: 'CALLER_ASSERTED',
+      status: 'AVAILABLE',
+      value: '0.100000000000',
+    })
+  })
+
   it('feeds daily flow-adjusted fixture returns into risk rather than treating a deposit as return', () => {
     const daily = Array.from({ length: 30 }, (_, index) => {
       const start = new Date(

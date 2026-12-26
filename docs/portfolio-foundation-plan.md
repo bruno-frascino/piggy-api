@@ -190,7 +190,9 @@ not a claim that code, deployment or release gates have already passed.
       same-currency paired transfers and internal events. Neither verifies source completeness
       or reads effective ledger history. A bounded fixture-only XIRR solver handles the
       single-sign-change case conservatively. Production flow integration, multi-sign-change
-      XIRR policy and production risk remain outstanding. A separate daily risk fixture
+      XIRR policy and production risk remain outstanding. Its dated fixture accepts
+      closing-day flows when the caller asserts they are included in the closing value;
+      opening-day flows remain outside the period. A separate daily risk fixture
       implements an explicitly experimental calendar and quality policy. Do not expose them
       as production results without the eligible valuation and flow evidence required by 5B.
       An internal recorded-ledger reader now projects dated capital flows under ordered
@@ -1067,7 +1069,8 @@ are not capital flows. The caller must separately supply fee effects, event timi
 revisions, ownership and completeness; no currency conversion or source verification occurs.
 
 The fixture XIRR solver uses caller-asserted dates, AUD values and signed external flows with
-the ACT/365 investor-perspective equation. It accepts up to 100 ordered interior flows,
+the ACT/365 investor-perspective equation. It accepts up to 100 ordered flows after
+the opening date through the closing date, whose valuation must include closing-day flows,
 aggregates flows on the same UTC date, and only solves cash-flow sequences with exactly one
 sign change. Multiple sign changes are unavailable even when a unique root might exist.
 It bisects `log(1 + rate)` within `[-25, 25]`, with at most 160 iterations, and reports

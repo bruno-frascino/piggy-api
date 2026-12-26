@@ -65,6 +65,37 @@ describe('fixture-only ACT/365 XIRR', () => {
     ).toMatchObject({ status: 'AVAILABLE', value: '0.100000000000' })
   })
 
+  it('nets closing-day contributions and withdrawals against the closing valuation', () => {
+    for (const [closing, flow] of [
+      ['1600', '500'],
+      ['600', '-500'],
+    ]) {
+      expect(
+        calculateFixtureXirr({
+          ...input,
+          closing: { ...input.closing, valueAud: closing },
+          flows: [{ date: input.closing.date, externalFlowAud: flow }],
+        })
+      ).toMatchObject({ status: 'AVAILABLE', value: '0.100000000000' })
+    }
+    expect(
+      calculateFixtureXirr({
+        ...input,
+        closing: { ...input.closing, valueAud: '500' },
+        flows: [{ date: input.closing.date, externalFlowAud: '500' }],
+      })
+    ).toMatchObject({
+      status: 'UNAVAILABLE',
+      reason: 'INSUFFICIENT_SIGN_CHANGE',
+    })
+    expect(
+      calculateFixtureXirr({
+        ...input,
+        flows: [{ date: input.closing.date, externalFlowAud: null }],
+      })
+    ).toMatchObject({ status: 'UNAVAILABLE', reason: 'MISSING_INPUT' })
+  })
+
   it('uses actual days over a fixed 365-day year, including leap days', () => {
     expect(
       calculateFixtureXirr({
@@ -161,6 +192,12 @@ describe('fixture-only ACT/365 XIRR', () => {
       calculateFixtureXirr({
         ...input,
         flows: [{ date: input.opening.date, externalFlowAud: '1' }],
+      })
+    ).toThrow('ordered within the period')
+    expect(() =>
+      calculateFixtureXirr({
+        ...input,
+        flows: [{ date: '2026-01-02', externalFlowAud: '1' }],
       })
     ).toThrow('ordered within the period')
     expect(() =>

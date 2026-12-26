@@ -483,7 +483,8 @@ conversion and source evidence. This classification alone does not establish a u
 
 An internal fixture-only XIRR solver accepts caller-asserted AUD values and signed external
 flows, using dates and ACT/365. It combines same-day flows, allows at most 100 ordered
-strictly interior flows, and only attempts cases with exactly one sign change. Multiple
+flows after the opening date through the closing date, and only attempts cases with exactly
+one sign change. The caller must assert that the closing value includes closing-day flows. Multiple
 sign changes are conservatively unavailable, not proof of multiple roots. Bisection is
 limited to 160 iterations and `log(1 + rate)` in `[-25, 25]`; missing data, roots outside
 that range and non-convergence are explicit unavailable outcomes. Available annualised

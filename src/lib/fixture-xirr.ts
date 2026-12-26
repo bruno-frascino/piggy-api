@@ -60,7 +60,7 @@ function formattedRate(logRate: Amount) {
   return rounded.isZero() ? '0.000000000000' : rounded.toFixed(12)
 }
 
-/** Fixture-only XIRR for caller-asserted dates, values, flows and completeness. */
+/** Fixture-only XIRR; closing value must include all closing-date flows. */
 export function calculateFixtureXirr(input: FixtureXirrInput) {
   const openingDay = day(input.opening.date)
   const closingDay = day(input.closing.date)
@@ -77,7 +77,7 @@ export function calculateFixtureXirr(input: FixtureXirrInput) {
   let lastDay = openingDay
   const externalFlows = input.flows.map((flow) => {
     const flowDay = day(flow.date)
-    if (flowDay < lastDay || flowDay <= openingDay || flowDay >= closingDay)
+    if (flowDay < lastDay || flowDay <= openingDay || flowDay > closingDay)
       throw new Error('XIRR flow dates must be ordered within the period')
     lastDay = flowDay
     return { day: flowDay, cash: amount(flow.externalFlowAud, true) }
