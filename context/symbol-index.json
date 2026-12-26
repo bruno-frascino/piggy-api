@@ -2016,7 +2016,7 @@
     "startLine": 244
   },
   {
-    "endLine": 175,
+    "endLine": 186,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",

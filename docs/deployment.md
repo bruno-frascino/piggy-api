@@ -60,11 +60,12 @@ procedure is delivered merely by this documentation.
   to the last completed Sydney calendar day. `HISTORICAL_VALUATION_FROM` and
   `HISTORICAL_VALUATION_TO` select an inclusive range of at most 31 completed days;
   `HISTORICAL_VALUATION_LIMIT` limits work to 1–1,000 account/day attempts (default 1,000).
-  Output is JSON with attempted, created, reused, incomplete, failures and continuation.
-  Failures and a non-null continuation produce a non-zero exit. Rerun the same range and
-  cursor after failures; only after failures are resolved, resume with the returned
-  `date` as `HISTORICAL_VALUATION_FROM` and `afterAccountId`, when present, as
-  `HISTORICAL_VALUATION_AFTER`. Keep the original `TO`. The scan is not a snapshot:
+  Output is JSON with attempted, created, reused, incomplete, failures, continuation and retry.
+  Failures and a non-null continuation produce a non-zero exit. On failure, continuation is
+  withheld and `retry` gives the original `from`, `to`, `limit` and optional `afterAccountId`;
+  rerun those settings after resolving the failure. With no failures, resume a non-null
+  continuation using its `date` as `HISTORICAL_VALUATION_FROM` and `afterAccountId`, when
+  present, as `HISTORICAL_VALUATION_AFTER`. Keep the original `TO`. The scan is not a snapshot:
   repeat the original range after account eligibility changes. A successful run does not
   mean observations were verified or every valuation is complete.
 

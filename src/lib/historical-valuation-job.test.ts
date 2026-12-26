@@ -106,6 +106,7 @@ describe('runHistoricalValuationJob', () => {
       incomplete: 1,
       failures: [],
       continuation: { date: '2026-10-02', afterAccountId: 'a' },
+      retry: null,
     })
     expect(mocks.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -154,6 +155,7 @@ describe('runHistoricalValuationJob', () => {
       incomplete: 1,
       failures: [],
       continuation: null,
+      retry: null,
     })
     expect(mocks.findMany.mock.calls[0][0].where.id).toEqual({ gt: 'a' })
     expect(mocks.findMany.mock.calls[1][0].where.id).toBeUndefined()
@@ -266,6 +268,64 @@ describe('runHistoricalValuationJob', () => {
     const retried = await runHistoricalValuationJob(options)
     expect(retried.failures).toEqual([])
     expect(retried.reused).toBe(2)
+  })
+
+  it('withholds pagination after a failure and supplies the original bounded retry', async () => {
+    mocks.findMany.mockResolvedValue([
+      { id: 'b', userId: 'owner-b' },
+      { id: 'c', userId: 'owner-c' },
+      { id: 'd', userId: 'owner-d' },
+    ])
+    mocks.ensure
+      .mockRejectedValueOnce(new Error('Source unavailable'))
+      .mockResolvedValue({
+        reused: true,
+        revision: { result: { completeness: 'INCOMPLETE' } },
+      })
+    const options = {
+      from: '2026-10-02',
+      to: '2026-10-03',
+      afterAccountId: 'a',
+      limit: 2,
+    }
+    const failed = await runHistoricalValuationJob(options)
+    expect(failed).toMatchObject({
+      attempted: 2,
+      reused: 1,
+      failures: [{ date: '2026-10-02', accountId: 'b' }],
+      continuation: null,
+      retry: options,
+    })
+    const retried = await runHistoricalValuationJob(options)
+    expect(retried).toMatchObject({
+      attempted: 2,
+      reused: 2,
+      failures: [],
+      continuation: { date: '2026-10-02', afterAccountId: 'c' },
+      retry: null,
+    })
+  })
+
+  it('retries the original range when a later date fails', async () => {
+    mocks.findMany
+      .mockResolvedValueOnce([{ id: 'a', userId: 'owner-a' }])
+      .mockResolvedValueOnce([{ id: 'b', userId: 'owner-b' }])
+    mocks.ensure
+      .mockResolvedValueOnce({
+        reused: true,
+        revision: { result: { completeness: 'COMPLETE' } },
+      })
+      .mockRejectedValueOnce(new Error('Source unavailable'))
+    expect(
+      await runHistoricalValuationJob({
+        from: '2026-10-02',
+        to: '2026-10-03',
+        limit: 2,
+      })
+    ).toMatchObject({
+      continuation: null,
+      retry: { from: '2026-10-02', to: '2026-10-03', limit: 2 },
+    })
   })
 
   it('reports an invalid retained completeness rather than success', async () => {

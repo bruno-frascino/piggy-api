@@ -12227,6 +12227,7 @@ describe.skipIf(!enabled)(
       expect(failed.failures).toEqual([
         expect.objectContaining({ accountId: first.accountId }),
       ])
+      expect(failed).toMatchObject({ continuation: null, retry: options })
       await prisma.accountCashLedger.update({
         where: { accountId: first.accountId },
         data: { acceptedSourceFingerprint: ledger.acceptedSourceFingerprint },
@@ -12236,6 +12237,8 @@ describe.skipIf(!enabled)(
         reused: 1,
         incomplete: 1,
         failures: [],
+        continuation: { date: '2026-10-03', afterAccountId: first.accountId },
+        retry: null,
       })
       if (!first.incomeAssetId) throw new Error('Missing fixture holding')
       const asset = await prisma.asset.findUniqueOrThrow({

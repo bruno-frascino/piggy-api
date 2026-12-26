@@ -158,6 +158,8 @@ not a claim that code, deployment or release gates have already passed.
       runner now processes bounded completed-day ranges, reports failures and continuation
       cursors, and defaults to no price or FX observations. An internal fixture callback
       allows synthetic source changes and failures to be tested without provider calls.
+      A failed batch withholds its continuation and reports the original bounded retry
+      parameters, preventing a normal continuation from skipping failed accounts.
       Empty inputs will not replace previously supplied observations. It is not a production scheduler or
       verified historical-price source; release, source integration and operational
       monitoring remain outstanding.
@@ -958,9 +960,10 @@ incomplete, and `CALLER_ASSERTED` is not verification. The empty-input runner re
 supplied observations. The command requires explicit enablement, `NODE_ENV=test` and a
 local test-named database with a matching connected database name; this is a safety check,
 not proof that the database is disposable. No production cron has been
-installed or approved. Pagination is over a changing account set, not a durable snapshot:
-repeat the original range after failures or concurrent eligibility changes, and do not
-advance a cursor while failures remain. Production scheduling and reliable monitoring
+installed or approved. A failure suppresses the continuation cursor and returns the
+original bounded retry parameters; successful work in the failed batch is safe to repeat.
+Pagination is over a changing account set, not a durable snapshot: repeat the original range
+after concurrent eligibility changes. Production scheduling and reliable monitoring
 require a separate release gate. The full isolated cash-ledger suite passed (160 tests),
 alongside 41 focused inventory, valuation and job tests, a backend build and scoped lint.
 

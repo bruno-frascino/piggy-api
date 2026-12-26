@@ -88,6 +88,7 @@ export async function runHistoricalValuationJob(
     incomplete: number
     failures: { date: string; accountId: string; error: string }[]
     continuation: { date: string; afterAccountId?: string } | null
+    retry: ValuationJobOptions | null
   } = {
     attempted: 0,
     created: 0,
@@ -95,6 +96,7 @@ export async function runHistoricalValuationJob(
     incomplete: 0,
     failures: [],
     continuation: null,
+    retry: null,
   }
   let date = from
   let after = afterAccountId
@@ -170,6 +172,15 @@ export async function runHistoricalValuationJob(
     }
     date = nextDay(date)
     after = undefined
+  }
+  if (result.failures.length) {
+    result.continuation = null
+    result.retry = {
+      from,
+      to,
+      ...(afterAccountId !== undefined ? { afterAccountId } : {}),
+      limit,
+    }
   }
   return result
 }
