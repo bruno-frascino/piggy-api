@@ -12955,8 +12955,12 @@ describe.skipIf(!enabled)(
     })
 
     it('retains a fixed fixture valuation worklist across eligibility changes and retries', async () => {
-      const { captureFixtureValuationScope, runFixedFixtureValuationBatch } =
-        await import('./historical-valuation-job.js')
+      const {
+        captureFixtureValuationScope,
+        reconcileFixedFixtureValuationBatch,
+        runFixedFixtureValuationBatch,
+      } = await import('./historical-valuation-job.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
       const { closeTradingAccount, reopenTradingAccount } =
         await import('./trading-account-mutations.js')
       const prefix = `fixed-fixture-${randomUUID()}-`
@@ -12995,6 +12999,13 @@ describe.skipIf(!enabled)(
       expect(fixed.accounts.map((account) => account.accountId)).toEqual([
         first.accountId,
         second.accountId,
+      ])
+      expect(
+        (await reconcileFixedFixtureValuationBatch({ scope: fixed }))
+          .observations
+      ).toEqual([
+        { accountId: first.accountId, date: '2026-10-03', status: 'MISSING' },
+        { accountId: second.accountId, date: '2026-10-03', status: 'MISSING' },
       ])
       const page = await runFixedFixtureValuationBatch({
         scope: fixed,
@@ -13046,6 +13057,34 @@ describe.skipIf(!enabled)(
             where: { accountId: later.accountId },
           })
         ).toBe(0)
+        const observed = await reconcileFixedFixtureValuationBatch({
+          scope: fixed,
+          limit: 1,
+        })
+        expect(observed.observations).toEqual([
+          {
+            accountId: first.accountId,
+            date: '2026-10-03',
+            status: 'CURRENT_COMPLETE',
+          },
+        ])
+        await postAccountCapitalFlow(
+          first.userId,
+          first.accountId,
+          liveCapitalFlowInput({ effectiveDate: '2026-10-02', amount: '10' })
+        )
+        expect(
+          (await reconcileFixedFixtureValuationBatch({ scope: fixed }))
+            .observations
+        ).toEqual([
+          { accountId: first.accountId, date: '2026-10-03', status: 'STALE' },
+          {
+            accountId: second.accountId,
+            date: '2026-10-03',
+            status: 'CURRENT_COMPLETE',
+          },
+        ])
+        expect(observed.observations[0].status).toBe('CURRENT_COMPLETE')
         const changedOpening = {
           ...fixed,
           accounts: fixed.accounts.map((account) =>
@@ -13059,6 +13098,21 @@ describe.skipIf(!enabled)(
           limit: 1,
         })
         expect(changed).toMatchObject({
+          failures: [
+            {
+              accountId: first.accountId,
+              error: expect.stringContaining('opening changed'),
+            },
+          ],
+          continuation: null,
+        })
+        expect(
+          await reconcileFixedFixtureValuationBatch({
+            scope: changedOpening,
+            limit: 1,
+          })
+        ).toMatchObject({
+          observations: [],
           failures: [
             {
               accountId: first.accountId,

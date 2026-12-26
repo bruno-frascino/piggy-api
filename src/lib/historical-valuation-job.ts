@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto'
 import { sydneyCalendarDate } from './accounting-preview.js'
 import { isAccountingDate } from './accounting-values.js'
 import type { HistoricalValuationInputs } from './historical-account-valuation.js'
-import { ensureHistoricalValuationRevision } from './historical-valuation-revisions.js'
+import {
+  ensureHistoricalValuationRevision,
+  readLatestHistoricalValuationRevisionLocked,
+} from './historical-valuation-revisions.js'
 import { prisma } from './prisma.js'
 
 const DAY_MS = 86_400_000
@@ -39,6 +42,12 @@ interface FixtureValuationScope {
 interface FixtureScopeCursor {
   scopeId: string
   offset: number
+}
+
+interface FixtureBatchInput {
+  scope: FixtureValuationScope
+  cursor?: FixtureScopeCursor
+  limit?: number
 }
 
 function validRange(from: string, to: string) {
@@ -105,15 +114,22 @@ async function evaluateFixtureValuation(
       ...(expectedOpening ? { expectedOpening } : {}),
     }
   )
-  const value = saved.revision.result
+  return {
+    reused: saved.reused,
+    completeness: storedCompleteness(saved.revision.result),
+  }
+}
+
+function storedCompleteness(value: unknown) {
   if (
     !value ||
     typeof value !== 'object' ||
     Array.isArray(value) ||
+    !('completeness' in value) ||
     (value.completeness !== 'COMPLETE' && value.completeness !== 'INCOMPLETE')
   )
     throw new Error('Stored valuation has invalid completeness')
-  return { reused: saved.reused, completeness: value.completeness }
+  return value.completeness
 }
 
 export async function runHistoricalValuationJob(
@@ -331,22 +347,11 @@ function fixtureScope(scope: FixtureValuationScope) {
   }
 }
 
-/** Processes a caller-retained fixture scope; no live population coverage is implied. */
-export async function runFixedFixtureValuationBatch(
-  input: {
-    scope: FixtureValuationScope
-    cursor?: FixtureScopeCursor
-    limit?: number
-  },
-  readFixtureObservations: FixtureObservationReader = () => ({
-    prices: [],
-    fx: [],
-  })
-) {
+function fixtureBatchPage(input: FixtureBatchInput, reconciliation = false) {
   const scope = fixtureScope(input.scope)
-  const scopeId = createHash('sha256')
-    .update(JSON.stringify(scope))
-    .digest('hex')
+  const hash = createHash('sha256')
+  if (reconciliation) hash.update('fixture-valuation-reconciliation-v1:')
+  const scopeId = hash.update(JSON.stringify(scope)).digest('hex')
   const limit = input.limit ?? MAX_ATTEMPTS
   const offset = input.cursor === undefined ? 0 : input.cursor.offset
   if (
@@ -364,6 +369,24 @@ export async function runFixedFixtureValuationBatch(
       if (account.openingDate <= date) tasks.push({ date, account })
   if (offset > tasks.length)
     throw new Error('Invalid historical valuation fixture cursor or limit')
+  return {
+    scopeId,
+    limit,
+    offset,
+    totalTasks: tasks.length,
+    page: tasks.slice(offset, offset + limit),
+  }
+}
+
+/** Processes a caller-retained fixture scope; no live population coverage is implied. */
+export async function runFixedFixtureValuationBatch(
+  input: FixtureBatchInput,
+  readFixtureObservations: FixtureObservationReader = () => ({
+    prices: [],
+    fx: [],
+  })
+) {
+  const { scopeId, limit, offset, totalTasks, page } = fixtureBatchPage(input)
   await assertFixtureDatabase()
   const result: {
     scopeId: string
@@ -379,7 +402,7 @@ export async function runFixedFixtureValuationBatch(
   } = {
     scopeId,
     scopeVerification: 'CALLER_ASSERTED',
-    totalTasks: tasks.length,
+    totalTasks,
     attempted: 0,
     created: 0,
     reused: 0,
@@ -388,7 +411,6 @@ export async function runFixedFixtureValuationBatch(
     continuation: null,
     retry: null,
   }
-  const page = tasks.slice(offset, offset + limit)
   for (const { date, account } of page) {
     result.attempted++
     try {
@@ -412,7 +434,86 @@ export async function runFixedFixtureValuationBatch(
   }
   if (result.failures.length)
     result.retry = { cursor: { scopeId, offset }, limit }
-  else if (offset + page.length < tasks.length)
+  else if (offset + page.length < totalTasks)
+    result.continuation = { scopeId, offset: offset + page.length }
+  return result
+}
+
+/** Rechecks each fixture task independently; observations do not form an atomic snapshot. */
+export async function reconcileFixedFixtureValuationBatch(
+  input: FixtureBatchInput
+) {
+  const { scopeId, limit, offset, totalTasks, page } = fixtureBatchPage(
+    input,
+    true
+  )
+  await assertFixtureDatabase()
+  const result: {
+    scopeId: string
+    scopeVerification: 'CALLER_ASSERTED'
+    consistency: 'PER_ACCOUNT_OBSERVATION'
+    totalTasks: number
+    observations: {
+      date: string
+      accountId: string
+      status: 'MISSING' | 'STALE' | 'INCOMPLETE' | 'CURRENT_COMPLETE'
+    }[]
+    failures: { date: string; accountId: string; error: string }[]
+    continuation: FixtureScopeCursor | null
+    retry: { cursor: FixtureScopeCursor; limit: number } | null
+  } = {
+    scopeId,
+    scopeVerification: 'CALLER_ASSERTED',
+    consistency: 'PER_ACCOUNT_OBSERVATION',
+    totalTasks,
+    observations: [],
+    failures: [],
+    continuation: null,
+    retry: null,
+  }
+  for (const { date, account } of page) {
+    try {
+      const status = await prisma.$transaction(
+        async (db) => {
+          const current = await readLatestHistoricalValuationRevisionLocked(
+            db,
+            account.userId,
+            account.accountId,
+            date
+          )
+          if (
+            current.inventory.openingStatementId !==
+              account.openingStatementId ||
+            current.openingDate !== account.openingDate
+          )
+            throw new Error(
+              'Historical valuation opening changed from the fixture scope'
+            )
+          if (!current.valuation) return 'MISSING' as const
+          const completeness = storedCompleteness(
+            current.valuation.revision.result
+          )
+          if (current.valuation.status === 'STALE') return 'STALE' as const
+          if (current.valuation.status !== 'CURRENT')
+            throw new Error('Latest valuation has an invalid revision status')
+          return completeness === 'INCOMPLETE'
+            ? ('INCOMPLETE' as const)
+            : ('CURRENT_COMPLETE' as const)
+        },
+        { isolationLevel: 'ReadCommitted', timeout: 20000, maxWait: 5000 }
+      )
+      result.observations.push({ date, accountId: account.accountId, status })
+    } catch (error: unknown) {
+      result.failures.push({
+        date,
+        accountId: account.accountId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+  if (result.failures.length)
+    result.retry = { cursor: { scopeId, offset }, limit }
+  else if (offset + page.length < totalTasks)
     result.continuation = { scopeId, offset: offset + page.length }
   return result
 }

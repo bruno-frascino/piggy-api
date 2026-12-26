@@ -336,6 +336,7 @@ export async function readLatestHistoricalValuationRevisionLocked(
   })
   return {
     inventory: snapshot.inventory,
+    openingDate: snapshot.state.openingDate,
     reviewedAsOfDate: snapshot.state.sourceObservationDate,
     valuation: latest
       ? { revision: latest, status: revisionStatus(latest, latest, snapshot) }

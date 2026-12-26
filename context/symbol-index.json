@@ -2034,31 +2034,40 @@
     "startLine": 244
   },
   {
-    "endLine": 227,
+    "endLine": 243,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "runHistoricalValuationJob",
     "signature": "export async function runHistoricalValuationJob( options: ValuationJobOptions, readFixtureObservations: FixtureObservationReader = () => (",
-    "startLine": 119
+    "startLine": 135
   },
   {
-    "endLine": 290,
+    "endLine": 306,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "Captures a bounded fixture scope; this does not prove population completeness.",
     "kind": "FunctionDeclaration",
     "name": "captureFixtureValuationScope",
     "signature": "export async function captureFixtureValuationScope(from: string, to: string)",
-    "startLine": 230
+    "startLine": 246
   },
   {
-    "endLine": 418,
+    "endLine": 440,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "Processes a caller-retained fixture scope; no live population coverage is implied.",
     "kind": "FunctionDeclaration",
     "name": "runFixedFixtureValuationBatch",
-    "signature": "export async function runFixedFixtureValuationBatch( input:",
-    "startLine": 335
+    "signature": "export async function runFixedFixtureValuationBatch( input: FixtureBatchInput, readFixtureObservations: FixtureObservationReader = () => (",
+    "startLine": 382
+  },
+  {
+    "endLine": 519,
+    "file": "src/lib/historical-valuation-job.ts",
+    "jsdoc": "Rechecks each fixture task independently; observations do not form an atomic snapshot.",
+    "kind": "FunctionDeclaration",
+    "name": "reconcileFixedFixtureValuationBatch",
+    "signature": "export async function reconcileFixedFixtureValuationBatch( input: FixtureBatchInput )",
+    "startLine": 443
   },
   {
     "endLine": 198,
@@ -2079,7 +2088,7 @@
     "startLine": 200
   },
   {
-    "endLine": 344,
+    "endLine": 345,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "Caller must provide an active transaction; account locks remain held until it ends.",
     "kind": "FunctionDeclaration",
@@ -2088,13 +2097,13 @@
     "startLine": 317
   },
   {
-    "endLine": 363,
+    "endLine": 364,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLatestHistoricalValuationRevision",
     "signature": "export async function readLatestHistoricalValuationRevision( userId: string, accountId: string, date: string )",
-    "startLine": 346
+    "startLine": 347
   },
   {
     "endLine": 18,

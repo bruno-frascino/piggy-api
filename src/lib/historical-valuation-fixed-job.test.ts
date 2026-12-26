@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   captureFixtureValuationScope,
+  reconcileFixedFixtureValuationBatch,
   runFixedFixtureValuationBatch,
 } from './historical-valuation-job.js'
 
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
   queryRaw: vi.fn(),
   ensure: vi.fn(),
+  readLatest: vi.fn(),
 }))
 
 vi.mock('./prisma.js', () => ({
@@ -19,6 +21,7 @@ vi.mock('./prisma.js', () => ({
 }))
 vi.mock('./historical-valuation-revisions.js', () => ({
   ensureHistoricalValuationRevision: mocks.ensure,
+  readLatestHistoricalValuationRevisionLocked: mocks.readLatest,
 }))
 
 function row(id: string, openingDate: string) {
@@ -278,8 +281,132 @@ describe('fixed-scope fixture valuation batches', () => {
     await expect(
       runFixedFixtureValuationBatch({ scope: scope() })
     ).rejects.toThrow('local test database')
+    await expect(
+      reconcileFixedFixtureValuationBatch({ scope: scope() })
+    ).rejects.toThrow('local test database')
     expect(mocks.findMany).not.toHaveBeenCalled()
     expect(mocks.ensure).not.toHaveBeenCalled()
+  })
+
+  describe('fixed-scope fixture valuation reconciliation', () => {
+    function latest(
+      valuation: { status: string; revision: { result: unknown } } | null,
+      openingDate = '2026-10-02'
+    ) {
+      return {
+        inventory: { openingStatementId: 'opening-a' },
+        openingDate,
+        valuation,
+      }
+    }
+
+    it('observes missing, stale and incomplete revisions without treating them as failures', async () => {
+      mocks.readLatest
+        .mockResolvedValueOnce(latest(null))
+        .mockResolvedValueOnce(
+          latest({
+            status: 'STALE',
+            revision: { result: { completeness: 'COMPLETE' } },
+          })
+        )
+        .mockResolvedValueOnce({
+          ...latest({
+            status: 'CURRENT',
+            revision: { result: { completeness: 'INCOMPLETE' } },
+          }),
+          inventory: { openingStatementId: 'opening-b' },
+          openingDate: '2026-10-03',
+        })
+      const result = await reconcileFixedFixtureValuationBatch({
+        scope: scope(),
+      })
+      expect(result).toMatchObject({
+        scopeVerification: 'CALLER_ASSERTED',
+        consistency: 'PER_ACCOUNT_OBSERVATION',
+        totalTasks: 3,
+        observations: [
+          { accountId: 'a', date: '2026-10-02', status: 'MISSING' },
+          { accountId: 'a', date: '2026-10-03', status: 'STALE' },
+          { accountId: 'b', date: '2026-10-03', status: 'INCOMPLETE' },
+        ],
+        failures: [],
+        continuation: null,
+        retry: null,
+      })
+      expect(mocks.ensure).not.toHaveBeenCalled()
+    })
+
+    it('pages current results using cursors distinct from valuation writes', async () => {
+      mocks.readLatest.mockResolvedValue(
+        latest({
+          status: 'CURRENT',
+          revision: { result: { completeness: 'COMPLETE' } },
+        })
+      )
+      const fixed = scope()
+      const first = await reconcileFixedFixtureValuationBatch({
+        scope: fixed,
+        limit: 1,
+      })
+      expect(first.observations).toEqual([
+        { accountId: 'a', date: '2026-10-02', status: 'CURRENT_COMPLETE' },
+      ])
+      if (!first.continuation) throw new Error('Expected reconciliation cursor')
+      await expect(
+        runFixedFixtureValuationBatch({
+          scope: fixed,
+          cursor: first.continuation,
+        })
+      ).rejects.toThrow('cursor or limit')
+      const write = await runFixedFixtureValuationBatch({
+        scope: fixed,
+        limit: 1,
+      })
+      if (!write.continuation) throw new Error('Expected write cursor')
+      await expect(
+        reconcileFixedFixtureValuationBatch({
+          scope: fixed,
+          cursor: write.continuation,
+        })
+      ).rejects.toThrow('cursor or limit')
+      const second = await reconcileFixedFixtureValuationBatch({
+        scope: fixed,
+        cursor: first.continuation,
+        limit: 1,
+      })
+      expect(second.observations).toEqual([
+        { accountId: 'a', date: '2026-10-03', status: 'CURRENT_COMPLETE' },
+      ])
+    })
+
+    it('returns the original retry page for changed openings and invalid stored data', async () => {
+      mocks.readLatest
+        .mockResolvedValueOnce(latest(null, '2026-10-01'))
+        .mockResolvedValueOnce(
+          latest({ status: 'CURRENT', revision: { result: {} } })
+        )
+      const result = await reconcileFixedFixtureValuationBatch({
+        scope: scope(),
+        limit: 2,
+      })
+      expect(result).toMatchObject({
+        observations: [],
+        failures: [
+          {
+            accountId: 'a',
+            date: '2026-10-02',
+            error: expect.stringContaining('opening changed'),
+          },
+          {
+            accountId: 'a',
+            date: '2026-10-03',
+            error: expect.stringContaining('invalid completeness'),
+          },
+        ],
+        continuation: null,
+        retry: { cursor: { scopeId: result.scopeId, offset: 0 }, limit: 2 },
+      })
+    })
   })
 
   it('refuses an unavailable observation without skipping its fixed task', async () => {

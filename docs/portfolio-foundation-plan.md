@@ -170,6 +170,12 @@ not a claim that code, deployment or release gates have already passed.
       only its original retry cursor. This scope is caller-retained, not durable or proof
       of population coverage: later eligible accounts require another capture, account
       sources can change, and cursors are not authorization or proof of sequential use.
+      A separate fixture-only reconciliation pages the same retained worklist and reports
+      missing, stale, incomplete and current-complete revisions, or explicit read failures.
+      Each observation is checked independently under its account lock; it may become stale
+      immediately afterward. Even a clean scan cannot establish simultaneous completeness,
+      population coverage, authentic market data, or durable scheduling. Reconciliation
+      cursors are distinct from write cursors and are likewise caller-asserted.
       No production job or scheduler is enabled.
 - [ ] **4D. Account and selected-account presentation.** After the applicable 4A-4C
       contracts are available, expose eligible revisions and provenance, with incomplete,
