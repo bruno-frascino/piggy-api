@@ -806,6 +806,7 @@
         "src/lib/fixture-xirr.ts",
         "src/lib/fixture-flow-classification.ts",
         "src/lib/fixture-performance.ts",
+        "src/lib/fixture-gain-attribution.ts",
         "src/lib/fixture-risk.ts",
         "src/lib/position-service.test.ts",
         "src/lib/statistics-engine.test.ts",
@@ -9568,6 +9569,59 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./fixture-gain-attribution.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-gain-attribution.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/fixture-gain-attribution.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/fixture-gain-attribution.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/fixture-gain-attribution.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./fixture-performance.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/fixture-performance.ts",
@@ -10739,6 +10793,23 @@
           "module": "./fixture-flow-classification.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/fixture-flow-classification.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-gain-attribution.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-gain-attribution.ts",
           "valid": true
         },
         {
@@ -11942,8 +12013,8 @@
         }
       ]
     },
-    "totalCruised": 205,
-    "totalDependenciesCruised": 563,
+    "totalCruised": 207,
+    "totalDependenciesCruised": 566,
     "violations": [],
     "warn": 0
   }

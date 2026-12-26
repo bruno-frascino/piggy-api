@@ -1746,6 +1746,15 @@
     "startLine": 42
   },
   {
+    "endLine": 63,
+    "file": "src/lib/fixture-gain-attribution.ts",
+    "jsdoc": "Reconciles caller-asserted components; it does not derive or verify attribution.",
+    "kind": "FunctionDeclaration",
+    "name": "reconcileFixtureGainAttribution",
+    "signature": "export function reconcileFixtureGainAttribution( input: FixtureGainAttributionInput )",
+    "startLine": 24
+  },
+  {
     "endLine": 212,
     "file": "src/lib/fixture-performance.ts",
     "jsdoc": "Fixture-only calculation; callers must verify completeness and source provenance.",

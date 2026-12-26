@@ -243,6 +243,8 @@ not a claim that code, deployment or release gates have already passed.
       reads the account-locked snapshot, avoiding a post-read/pre-calculation mutation
       window. Both the snapshot and result can still become stale after lock release;
       the supplied observations remain unverified and no result is persisted or exposed.
+      A separate fixture-only reconciliation checks explicitly supplied AUD gain components
+      against a supplied investment gain; it does not derive or verify those components.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
       flow-boundary data, unsupported events and incomplete accounts explicitly unavailable.
@@ -1110,6 +1112,16 @@ exactly one is selected, and is outside scope otherwise. A supplied principal is
 an external flow without one is unavailable. Transfer fees, trades, income, FX and reinvestments
 are not capital flows. The caller must separately supply fee effects, event timing, effective
 revisions, ownership and completeness; no currency conversion or source verification occurs.
+
+The fixture attribution reconciliation accepts a caller-supplied signed AUD investment gain
+after external flows, signed market movement and currency impact, plus non-negative income
+and costs. It requires `gain = market movement + income - costs + currency impact` exactly,
+with no rounding or automatic residual, and returns no partial breakdown for missing,
+incomplete or mismatched inputs. Callers must allocate every item and price/currency
+interaction consistently without double counting; taxes are included in costs only when the
+supplied gain also includes them. Amounts use the bounded accounting format. Reconciliation
+does not validate the classification, source, scope, dates or currency conversion, and does
+not make attribution available for production.
 
 The fixture XIRR solver uses caller-asserted dates, AUD values and signed external flows with
 the ACT/365 investor-perspective equation. It accepts up to 100 ordered flows after

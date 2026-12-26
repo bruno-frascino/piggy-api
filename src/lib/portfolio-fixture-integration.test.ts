@@ -3,6 +3,7 @@ import { calculateHistoricalAccountValuation } from './historical-account-valuat
 import { aggregateFixtureValuations } from './fixture-valuation-aggregate.js'
 import { classifyFixtureFlow } from './fixture-flow-classification.js'
 import { calculateFixturePerformance } from './fixture-performance.js'
+import { reconcileFixtureGainAttribution } from './fixture-gain-attribution.js'
 import { calculateFixtureXirr } from './fixture-xirr.js'
 import { calculateFixtureRisk } from './fixture-risk.js'
 
@@ -96,6 +97,24 @@ describe('synthetic accounting foundation integration', () => {
       investmentGain: { status: 'AVAILABLE', value: '310' },
       timeWeightedReturn: { status: 'AVAILABLE', value: '0.210000000000' },
     })
+    if (performance.investmentGain.status !== 'AVAILABLE')
+      throw new Error('Expected synthetic investment gain')
+    const attribution = {
+      gainAud: performance.investmentGain.value,
+      marketMovementAud: '270',
+      incomeAud: '50',
+      costsAud: '15',
+      currencyImpactAud: '5',
+      sourceCompleteness: 'COMPLETE' as const,
+    }
+    expect(reconcileFixtureGainAttribution(attribution)).toMatchObject({
+      status: 'AVAILABLE',
+      gainAud: '310',
+      inputVerification: 'CALLER_ASSERTED',
+    })
+    expect(
+      reconcileFixtureGainAttribution({ ...attribution, costsAud: '30' })
+    ).toMatchObject({ status: 'UNAVAILABLE', reason: 'DOES_NOT_RECONCILE' })
     expect(
       calculateFixtureXirr({
         opening: { date: '2025-01-01', valueAud: opening.totalValueAud },
