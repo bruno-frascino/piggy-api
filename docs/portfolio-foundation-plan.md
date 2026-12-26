@@ -998,6 +998,10 @@ opening and split boundaries, effect deletion and alteration, a reversal followe
 corrected split, alteration of retained reversed effects, rejected pre-opening splits,
 rollback and a source review concurrent with split posting. Current production cash
 completeness and historical inventory remain blocked for all retained split history.
+An entirely reversed split remains retained: its current source review is still incomplete,
+and historical inventory, recorded period snapshots and live valuation remain blocked even
+before any replacement split is posted. A source review racing the reversal sees either
+the original or reversed audit head, not a mixture.
 Live valuation now also has its own retained-split fence after cash review, so a future
 cash-certification change cannot implicitly enable valuation without a verified price
 basis. The tests do not establish complete reversal, correction, dependency or writer

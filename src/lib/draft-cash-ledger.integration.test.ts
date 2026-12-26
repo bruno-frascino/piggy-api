@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ValuationFxObservation } from './fx-rates.js'
@@ -3686,6 +3687,12 @@ describe.skipIf(!enabled)(
         readLiveCashState,
       } = await import('./draft-cash-ledger.js')
       const { lockOwnedTradingAccount } = await import('./account-lock.js')
+      const { readHistoricalAccountInventory } =
+        await import('./historical-account-inventory.js')
+      const { readRecordedPortfolioPeriod } =
+        await import('./recorded-portfolio-period.js')
+      const { readLiveAccountValuation } =
+        await import('./account-valuation.js')
       const { projectStoredParcelQuantityAt, readStoredSplitHistory } =
         await import('./stored-parcel-inventory.js')
       const f = await fixture('100', false, false, true)
@@ -3724,6 +3731,27 @@ describe.skipIf(!enabled)(
         reversalConfirmed: true,
       })
       expect(await hasRetainedHistory()).toBe(true)
+      expect(
+        await readLiveCapitalOperations(f.userId, f.accountId)
+      ).toMatchObject({
+        auditNumber: 2,
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+      })
+      await expect(
+        readHistoricalAccountInventory(f.userId, f.accountId, '2026-10-03')
+      ).rejects.toMatchObject({ status: 409 })
+      await expect(
+        readRecordedPortfolioPeriod(
+          f.userId,
+          [f.accountId],
+          '2026-10-01',
+          '2026-10-03'
+        )
+      ).rejects.toMatchObject({ status: 409 })
+      await expect(
+        readLiveAccountValuation(f.userId, f.accountId)
+      ).rejects.toMatchObject({ status: 409 })
       await postAccountSplit(f.userId, f.accountId, {
         idempotencyKey: randomUUID(),
         assetId: f.incomeAssetId,
@@ -3845,6 +3873,56 @@ describe.skipIf(!enabled)(
       ).toMatchObject({
         auditNumber: split.auditNumber,
         sourceFingerprint: split.sourceFingerprint,
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+      })
+    })
+
+    it('serializes a source review with a concurrent split reversal', async () => {
+      const {
+        postAccountSplit,
+        readLiveCapitalOperations,
+        reverseAccountSplit,
+      } = await import('./draft-cash-ledger.js')
+      const f = await fixture('100', false, false, true)
+      if (!f.incomeAssetId) throw new Error('Missing fixture holding')
+      await confirmCashLedger(f.accountId, f.statementId)
+      const split = await postAccountSplit(f.userId, f.accountId, {
+        idempotencyKey: randomUUID(),
+        assetId: f.incomeAssetId,
+        effectiveDate: '2026-10-02',
+        newUnits: '2',
+        oldUnits: '1',
+        sourceReference: `split-statement-${randomUUID()}`,
+        statementConfirmed: true,
+      })
+      const before = await readLiveCapitalOperations(f.userId, f.accountId)
+      const [reversal, review] = await Promise.all([
+        reverseAccountSplit(f.userId, f.accountId, {
+          idempotencyKey: randomUUID(),
+          actionId: split.actionId,
+          expectedAuditNumber: before.auditNumber,
+          expectedSourceFingerprint: before.sourceFingerprint,
+          reason: 'Correct split statement',
+          reversalConfirmed: true,
+        }),
+        readLiveCapitalOperations(f.userId, f.accountId),
+      ])
+      expect(review).toMatchObject({
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+      })
+      if (review.auditNumber === before.auditNumber) {
+        expect(review.sourceFingerprint).toBe(before.sourceFingerprint)
+      } else {
+        expect(review.auditNumber).toBe(reversal.auditNumber)
+        expect(review.sourceFingerprint).toBe(reversal.sourceFingerprint)
+      }
+      expect(
+        await readLiveCapitalOperations(f.userId, f.accountId)
+      ).toMatchObject({
+        auditNumber: reversal.auditNumber,
+        sourceFingerprint: reversal.sourceFingerprint,
         sourceFreshness: { status: 'CURRENT' },
         cashCompleteness: 'INCOMPLETE',
       })
@@ -12228,9 +12306,49 @@ describe.skipIf(!enabled)(
         expect.objectContaining({ accountId: first.accountId }),
       ])
       expect(failed).toMatchObject({ continuation: null, retry: options })
+      const runCommand = (afterAccountId: string) =>
+        spawnSync(
+          process.execPath,
+          ['--import', 'tsx', 'src/scripts/historical-valuations.ts'],
+          {
+            encoding: 'utf8',
+            timeout: 15000,
+            env: {
+              ...process.env,
+              NODE_ENV: 'test',
+              RUN_HISTORICAL_VALUATION_JOB: '1',
+              HISTORICAL_VALUATION_FROM: options.from,
+              HISTORICAL_VALUATION_TO: options.to,
+              HISTORICAL_VALUATION_AFTER: afterAccountId,
+              HISTORICAL_VALUATION_LIMIT: String(options.limit),
+            },
+          }
+        )
+      const failedCommand = runCommand(prefix)
+      expect(failedCommand.status).toBe(1)
+      expect(JSON.parse(failedCommand.stdout)).toMatchObject({
+        job: 'historical-valuations',
+        failures: [{ accountId: first.accountId }],
+        continuation: null,
+        retry: options,
+      })
       await prisma.accountCashLedger.update({
         where: { accountId: first.accountId },
         data: { acceptedSourceFingerprint: ledger.acceptedSourceFingerprint },
+      })
+      const resumedCommand = runCommand(prefix)
+      expect(resumedCommand.status).toBe(1)
+      expect(JSON.parse(resumedCommand.stdout)).toMatchObject({
+        failures: [],
+        continuation: { date: options.from, afterAccountId: first.accountId },
+        retry: null,
+      })
+      const completedCommand = runCommand(first.accountId)
+      expect(completedCommand.status).toBe(0)
+      expect(JSON.parse(completedCommand.stdout)).toMatchObject({
+        failures: [],
+        continuation: null,
+        retry: null,
       })
       expect(await runHistoricalValuationJob(options)).toMatchObject({
         attempted: 1,
