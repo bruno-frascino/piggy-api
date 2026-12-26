@@ -22,13 +22,13 @@
     },
     "symbol-index.json": {
       "path": "context/symbol-index.json",
-      "sha256": "4c76c1973a4792d41b20febb8719f6fb580d53b1e0bd8a1afcc19c951a74b738"
+      "sha256": "c0e8713f5a4d8c44e25ace48f847f3cbadca7881f5a960929a61ed7e1cd290d4"
     },
     "unused.json": {
       "path": "context/unused.json",
       "sha256": "ef1ea6ad3a0457d6287bd87a3dad66c550dac0cd2179af23df5346b86dec5940"
     }
   },
-  "generatedAt": "2026-12-26T10:41:10.020Z",
+  "generatedAt": "2026-12-26T10:52:44.534Z",
   "generatorVersion": 1
 }

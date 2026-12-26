@@ -3,6 +3,7 @@ import {
   captureFixtureValuationScope,
   reconcileFixedFixtureValuationBatch,
   runFixedFixtureValuationBatch,
+  summarizeFixedFixtureReconciliation,
 } from './historical-valuation-job.js'
 
 const mocks = vi.hoisted(() => ({
@@ -428,6 +429,80 @@ describe('fixed-scope fixture valuation batches', () => {
         continuation: null,
         retry: { cursor: { scopeId: result.scopeId, offset: 0 }, limit: 2 },
       })
+    })
+
+    it('summarizes reported tasks without claiming simultaneous completeness', async () => {
+      const fixed = scope()
+      mocks.readLatest
+        .mockResolvedValueOnce(
+          latest({
+            status: 'CURRENT',
+            revision: { result: { completeness: 'COMPLETE' } },
+          })
+        )
+        .mockResolvedValueOnce(latest(null))
+      const first = await reconcileFixedFixtureValuationBatch({
+        scope: fixed,
+        limit: 1,
+      })
+      if (!first.continuation) throw new Error('Expected reconciliation cursor')
+      const second = await reconcileFixedFixtureValuationBatch({
+        scope: fixed,
+        cursor: first.continuation,
+        limit: 1,
+      })
+      expect(
+        summarizeFixedFixtureReconciliation(fixed, [first, second])
+      ).toMatchObject({
+        scopeVerification: 'CALLER_ASSERTED',
+        reportVerification: 'CALLER_ASSERTED',
+        consistency: 'PER_ACCOUNT_OBSERVATION',
+        totalTasks: 3,
+        reportedTasks: 2,
+        counts: { CURRENT_COMPLETE: 1, MISSING: 1, FAILURE: 0 },
+        notReported: [{ accountId: 'b', date: '2026-10-03' }],
+      })
+      expect(() =>
+        summarizeFixedFixtureReconciliation(fixed, [first, first])
+      ).toThrow('duplicate tasks')
+      expect(() =>
+        summarizeFixedFixtureReconciliation(fixed, [
+          { ...first, scopeId: 'different' },
+        ])
+      ).toThrow('Invalid fixture reconciliation report')
+      expect(() =>
+        summarizeFixedFixtureReconciliation(fixed, [
+          {
+            ...first,
+            observations: [
+              { date: '2026-10-03', accountId: 'other', status: 'MISSING' },
+            ],
+          },
+        ])
+      ).toThrow('unexpected or duplicate tasks')
+    })
+
+    it('reports read failures without confusing retries or empty scopes with coverage', async () => {
+      const fixed = scope()
+      mocks.readLatest.mockRejectedValueOnce(new Error('Fixture read failed'))
+      const failed = await reconcileFixedFixtureValuationBatch({
+        scope: fixed,
+        limit: 1,
+      })
+      expect(
+        summarizeFixedFixtureReconciliation(fixed, [failed])
+      ).toMatchObject({
+        totalTasks: 3,
+        reportedTasks: 1,
+        counts: { FAILURE: 1, CURRENT_COMPLETE: 0 },
+        notReported: [
+          { accountId: 'a', date: '2026-10-03' },
+          { accountId: 'b', date: '2026-10-03' },
+        ],
+      })
+      expect(
+        summarizeFixedFixtureReconciliation({ ...fixed, accounts: [] }, [])
+      ).toMatchObject({ totalTasks: 0, reportedTasks: 0, notReported: [] })
     })
   })
 

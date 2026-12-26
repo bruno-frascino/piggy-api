@@ -50,6 +50,26 @@ interface FixtureBatchInput {
   limit?: number
 }
 
+type FixtureReconciliationStatus =
+  | 'OUTSIDE_REVIEWED_SOURCE'
+  | 'MISSING'
+  | 'STALE'
+  | 'INCOMPLETE'
+  | 'CURRENT_COMPLETE'
+
+interface FixtureReconciliationReport {
+  scopeId: string
+  scopeVerification: 'CALLER_ASSERTED'
+  consistency: 'PER_ACCOUNT_OBSERVATION'
+  totalTasks: number
+  observations: {
+    date: string
+    accountId: string
+    status: FixtureReconciliationStatus
+  }[]
+  failures: { date: string; accountId: string; error: string }[]
+}
+
 function validRange(from: string, to: string) {
   return (
     isAccountingDate(from) &&
@@ -374,6 +394,7 @@ function fixtureBatchPage(input: FixtureBatchInput, reconciliation = false) {
     limit,
     offset,
     totalTasks: tasks.length,
+    tasks,
     page: tasks.slice(offset, offset + limit),
   }
 }
@@ -448,22 +469,7 @@ export async function reconcileFixedFixtureValuationBatch(
     true
   )
   await assertFixtureDatabase()
-  const result: {
-    scopeId: string
-    scopeVerification: 'CALLER_ASSERTED'
-    consistency: 'PER_ACCOUNT_OBSERVATION'
-    totalTasks: number
-    observations: {
-      date: string
-      accountId: string
-      status:
-        | 'OUTSIDE_REVIEWED_SOURCE'
-        | 'MISSING'
-        | 'STALE'
-        | 'INCOMPLETE'
-        | 'CURRENT_COMPLETE'
-    }[]
-    failures: { date: string; accountId: string; error: string }[]
+  const result: FixtureReconciliationReport & {
     continuation: FixtureScopeCursor | null
     retry: { cursor: FixtureScopeCursor; limit: number } | null
   } = {
@@ -523,4 +529,78 @@ export async function reconcileFixedFixtureValuationBatch(
   else if (offset + page.length < totalTasks)
     result.continuation = { scopeId, offset: offset + page.length }
   return result
+}
+
+/** Summarizes caller-retained fixture reports, not a simultaneous account snapshot. */
+export function summarizeFixedFixtureReconciliation(
+  scope: FixtureValuationScope,
+  reports: FixtureReconciliationReport[]
+) {
+  const { scopeId, totalTasks, tasks } = fixtureBatchPage({ scope }, true)
+  if (!Array.isArray(reports) || reports.length > Math.max(1, totalTasks))
+    throw new Error('Invalid fixture reconciliation reports')
+  const key = (date: string, accountId: string) =>
+    JSON.stringify([date, accountId])
+  const expected = new Set(
+    tasks.map(({ date, account }) => key(date, account.accountId))
+  )
+  const seen = new Set<string>()
+  const counts: Record<FixtureReconciliationStatus | 'FAILURE', number> = {
+    OUTSIDE_REVIEWED_SOURCE: 0,
+    MISSING: 0,
+    STALE: 0,
+    INCOMPLETE: 0,
+    CURRENT_COMPLETE: 0,
+    FAILURE: 0,
+  }
+  const statuses = new Set<string>([
+    'OUTSIDE_REVIEWED_SOURCE',
+    'MISSING',
+    'STALE',
+    'INCOMPLETE',
+    'CURRENT_COMPLETE',
+  ])
+  for (const report of reports) {
+    if (
+      report.scopeId !== scopeId ||
+      report.scopeVerification !== 'CALLER_ASSERTED' ||
+      report.consistency !== 'PER_ACCOUNT_OBSERVATION' ||
+      report.totalTasks !== totalTasks ||
+      !Array.isArray(report.observations) ||
+      !Array.isArray(report.failures) ||
+      report.observations.length + report.failures.length > MAX_ATTEMPTS
+    )
+      throw new Error('Invalid fixture reconciliation report')
+    for (const item of [...report.observations, ...report.failures]) {
+      const task = key(item.date, item.accountId)
+      if (!expected.has(task) || seen.has(task))
+        throw new Error(
+          'Fixture reconciliation report has unexpected or duplicate tasks'
+        )
+      if ('status' in item) {
+        if (!statuses.has(item.status))
+          throw new Error('Fixture reconciliation report has an invalid status')
+        counts[item.status]++
+      } else {
+        if (typeof item.error !== 'string')
+          throw new Error(
+            'Fixture reconciliation report has an invalid failure'
+          )
+        counts.FAILURE++
+      }
+      seen.add(task)
+    }
+  }
+  return {
+    scopeId,
+    scopeVerification: 'CALLER_ASSERTED' as const,
+    reportVerification: 'CALLER_ASSERTED' as const,
+    consistency: 'PER_ACCOUNT_OBSERVATION' as const,
+    totalTasks,
+    reportedTasks: seen.size,
+    counts,
+    notReported: tasks
+      .filter(({ date, account }) => !seen.has(key(date, account.accountId)))
+      .map(({ date, account }) => ({ date, accountId: account.accountId })),
+  }
 }

@@ -13169,6 +13169,7 @@ describe.skipIf(!enabled)(
         captureFixtureValuationScope,
         reconcileFixedFixtureValuationBatch,
         runFixedFixtureValuationBatch,
+        summarizeFixedFixtureReconciliation,
       } = await import('./historical-valuation-job.js')
       const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
       const { closeTradingAccount, reopenTradingAccount } =
@@ -13283,6 +13284,23 @@ describe.skipIf(!enabled)(
           first.accountId,
           liveCapitalFlowInput({ effectiveDate: '2026-10-02', amount: '10' })
         )
+        if (!observed.continuation)
+          throw new Error('Expected reconciliation continuation')
+        const observedLater = await reconcileFixedFixtureValuationBatch({
+          scope: fixed,
+          cursor: observed.continuation,
+          limit: 1,
+        })
+        expect(
+          summarizeFixedFixtureReconciliation(fixed, [observed, observedLater])
+        ).toMatchObject({
+          reportVerification: 'CALLER_ASSERTED',
+          consistency: 'PER_ACCOUNT_OBSERVATION',
+          totalTasks: 2,
+          reportedTasks: 2,
+          counts: { CURRENT_COMPLETE: 2 },
+          notReported: [],
+        })
         expect(
           (await reconcileFixedFixtureValuationBatch({ scope: fixed }))
             .observations

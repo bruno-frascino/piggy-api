@@ -177,6 +177,9 @@ not a claim that code, deployment or release gates have already passed.
       immediately afterward. Even a clean scan cannot establish simultaneous completeness,
       population coverage, authentic market data, or durable scheduling. Reconciliation
       cursors are distinct from write cursors and are likewise caller-asserted.
+      An internal summary checks retained reports for duplicate or out-of-scope tasks and
+      lists unreported tasks. It summarizes caller-asserted observations made at different
+      times; even a report for every task can already be stale and is not a coverage proof.
       No production job or scheduler is enabled.
 - [ ] **4D. Account and selected-account presentation.** After the applicable 4A-4C
       contracts are available, expose eligible revisions and provenance, with incomplete,

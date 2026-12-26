@@ -2043,40 +2043,49 @@
     "startLine": 244
   },
   {
-    "endLine": 243,
+    "endLine": 263,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "runHistoricalValuationJob",
     "signature": "export async function runHistoricalValuationJob( options: ValuationJobOptions, readFixtureObservations: FixtureObservationReader = () => (",
-    "startLine": 135
+    "startLine": 155
   },
   {
-    "endLine": 306,
+    "endLine": 326,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "Captures a bounded fixture scope; this does not prove population completeness.",
     "kind": "FunctionDeclaration",
     "name": "captureFixtureValuationScope",
     "signature": "export async function captureFixtureValuationScope(from: string, to: string)",
-    "startLine": 246
+    "startLine": 266
   },
   {
-    "endLine": 440,
+    "endLine": 461,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "Processes a caller-retained fixture scope; no live population coverage is implied.",
     "kind": "FunctionDeclaration",
     "name": "runFixedFixtureValuationBatch",
     "signature": "export async function runFixedFixtureValuationBatch( input: FixtureBatchInput, readFixtureObservations: FixtureObservationReader = () => (",
-    "startLine": 382
+    "startLine": 403
   },
   {
-    "endLine": 526,
+    "endLine": 532,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "Rechecks each fixture task independently; observations do not form an atomic snapshot.",
     "kind": "FunctionDeclaration",
     "name": "reconcileFixedFixtureValuationBatch",
     "signature": "export async function reconcileFixedFixtureValuationBatch( input: FixtureBatchInput )",
-    "startLine": 443
+    "startLine": 464
+  },
+  {
+    "endLine": 606,
+    "file": "src/lib/historical-valuation-job.ts",
+    "jsdoc": "Summarizes caller-retained fixture reports, not a simultaneous account snapshot.",
+    "kind": "FunctionDeclaration",
+    "name": "summarizeFixedFixtureReconciliation",
+    "signature": "export function summarizeFixedFixtureReconciliation( scope: FixtureValuationScope, reports: FixtureReconciliationReport[] )",
+    "startLine": 535
   },
   {
     "endLine": 198,
