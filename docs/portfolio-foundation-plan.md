@@ -175,7 +175,10 @@ not a claim that code, deployment or release gates have already passed.
 - [ ] **5A. Returns/risk kernels.** Independently of provider selection, implement and
       test the mathematical and flow-classification rules on complete synthetic inputs,
       including transfer cancellation for selected accounts, gain, TWR, XIRR convergence
-      and ambiguity, missing inputs, and risk sample/calendar policy. Do not expose them
+      and ambiguity, missing inputs, and risk sample/calendar policy. An internal
+      fixture-only gain and exact-flow-boundary TWR kernel now tests caller-asserted AUD
+      inputs; it neither classifies flows nor verifies source completeness. XIRR,
+      selected-account transfer cancellation and risk remain outstanding. Do not expose them
       as production results without the eligible valuation and flow evidence required by 5B.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
@@ -961,6 +964,15 @@ Deliver:
 Do not show professional-looking risk figures merely because a sample count is high.
 Missing flow-boundary prices, incomplete income or unsupported events must affect
 availability. Mixed shares/crypto portfolios need an explicit calendar policy.
+
+The internal fixture-only gain/TWR kernel takes caller-supplied AUD values, signed external
+flows and a completeness assertion. It accepts at most 1,000 strictly ordered interior flow
+boundaries, checks each before/after reconciliation and preserves missing inputs as
+unavailable. It links exact rational interval factors and rounds the final fractional return
+to 12 decimal places, half away from zero. Amounts use the accounting amount format; timestamps
+must be UTC with seconds and optional milliseconds. All output is `CALLER_ASSERTED`, not verified.
+There is no production integration or public endpoint, and the remaining 5A work and 5B
+release gates are unchanged.
 
 Exit gate: contributions/withdrawals do not improve or damage return artificially;
 reinvestment does not create duplicate income; known reference TWR/XIRR results pass.

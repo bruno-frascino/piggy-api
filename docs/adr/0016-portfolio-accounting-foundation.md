@@ -453,6 +453,16 @@ responses use a discriminated available/unavailable shape with methodology and p
 available includes value, currency where relevant and provenance; unavailable includes an
 explicit reason and affected source/period. Final route schemas are deferred to increment 2.
 
+An internal fixture-only kernel implements gain and linked flow-boundary TWR for supplied AUD
+values. It validates ordered, reconciled boundaries and uses exact rational factors, rounding
+the final fractional return to 12 decimal places, half away from zero. It accepts at most
+1,000 flows, accounting-format amounts and UTC timestamps with seconds and optional
+milliseconds. Missing values and caller-declared incomplete inputs make both metrics
+unavailable; a non-positive interval start makes TWR unavailable without suppressing a
+calculable gain. The result is explicitly `CALLER_ASSERTED`: the kernel cannot establish
+completeness, classify or cancel flows, or authenticate any observation. It is not connected
+to production returns, an API or a scheduler.
+
 ## Concrete schema proposal for review (not a migration)
 
 Names below describe proposed records; implementation can consolidate fields where appropriate.

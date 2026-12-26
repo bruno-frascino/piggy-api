@@ -1737,6 +1737,15 @@
     "startLine": 256
   },
   {
+    "endLine": 212,
+    "file": "src/lib/fixture-performance.ts",
+    "jsdoc": "Fixture-only calculation; callers must verify completeness and source provenance.",
+    "kind": "FunctionDeclaration",
+    "name": "calculateFixturePerformance",
+    "signature": "export function calculateFixturePerformance(input: FixturePerformanceInput)",
+    "startLine": 115
+  },
+  {
     "endLine": 9,
     "file": "src/lib/fmp-client.ts",
     "jsdoc": "",
