@@ -4,8 +4,8 @@ import { AccountingDecimal, isAccountingDate } from './accounting-values.js'
 import { replayCashLedger, type CashCommand } from './cash-ledger.js'
 import { readLiveCashState, reviewLiveCashSource } from './draft-cash-ledger.js'
 import { prisma } from './prisma.js'
+import { isRecordedAccountScope } from './recorded-account-scope.js'
 
-const MAX_ACCOUNTS = 20
 const MAX_COMMANDS = 50000
 
 type Transfer = Extract<CashCommand, { kind: 'TRANSFER_IN' | 'TRANSFER_OUT' }>
@@ -17,19 +17,6 @@ function fail(message: string, status = 409): never {
   })
 }
 
-function validId(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= 200 &&
-    value.trim() === value &&
-    !Array.from(value).some(
-      (character) =>
-        character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127
-    )
-  )
-}
-
 function validatePeriod(
   selectedAccountIds: string[],
   fromDate: string,
@@ -37,11 +24,7 @@ function validatePeriod(
   now: Date
 ) {
   if (
-    !Array.isArray(selectedAccountIds) ||
-    selectedAccountIds.length === 0 ||
-    selectedAccountIds.length > MAX_ACCOUNTS ||
-    !selectedAccountIds.every(validId) ||
-    new Set(selectedAccountIds).size !== selectedAccountIds.length ||
+    !isRecordedAccountScope(selectedAccountIds) ||
     !isAccountingDate(fromDate) ||
     !isAccountingDate(toDate) ||
     fromDate >= toDate ||

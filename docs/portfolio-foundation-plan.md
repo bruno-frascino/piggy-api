@@ -170,7 +170,12 @@ not a claim that code, deployment or release gates have already passed.
       Keep legacy/synthetic series distinct and retain demo exclusions. Update API docs,
       manual frontend types, contracts and generated context for any surface changes.
       A fixture-only aggregation now tests explicit scope, revision status and completeness;
-      it does not authenticate eligibility or expose a presentation surface.
+      an internal recorded-revision reader also locks up to 20 selected accounts together,
+      checks ownership and eligibility, and aggregates only current complete revisions.
+      Missing, stale or incomplete revisions make the total unavailable. Its stored inputs
+      remain caller-asserted and unverified; dates beyond any account's reviewed source
+      boundary are rejected and account heads require revalidation after the
+      transaction, and no presentation surface or production valuation is enabled.
 - [ ] **4E. Reconcile split-history gates.** Review the existing split-aware cash and
       opening-certification fences and broader historical dependency protections using
       recorded data. Relax a fence only after its complete writer/read/replay scope and
@@ -975,6 +980,14 @@ first blocking reason per account. No partial total is returned. Values allow up
 and 12 fractional digits; bounded summation retains their precision. Eligibility, revision
 status and source data remain caller assertions; this fixture does not check ownership, demo
 exclusion, atomic cross-account consistency or entitlement and is not an API or UI.
+An internal recorded-revision aggregation now obtains selected-account locks in stable order,
+checks ownership and active real-account cash eligibility, and reads all account heads and
+revision statuses within one transaction. It rejects dates beyond a reviewed source boundary,
+inconsistent stored metadata or invalid account histories; missing, stale or incomplete revisions
+yield no partial total. Persisted
+market inputs are still caller assertions, not source verification. The returned account heads
+must be revalidated for any later use after the locks are released. No endpoint, production
+schedule, price source or return calculation is enabled.
 
 #### 4E split-gate review and next safe slice
 

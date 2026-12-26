@@ -753,6 +753,7 @@
         "src/lib/historical-valuation-revisions.ts",
         "src/lib/historical-account-valuation.ts",
         "src/lib/recorded-capital-flows.ts",
+        "src/lib/recorded-fixture-valuation-aggregate.ts",
         "src/lib/opening-confirmation-service.test.ts",
         "src/scripts/historical-valuations.ts"
       ],
@@ -799,10 +800,11 @@
         "src/lib/historical-valuation-job.ts",
         "src/lib/historical-account-valuation.ts",
         "src/lib/recorded-capital-flows.ts",
+        "src/lib/recorded-fixture-valuation-aggregate.ts",
+        "src/lib/fixture-valuation-aggregate.ts",
         "src/lib/fixture-flow-classification.ts",
         "src/lib/fixture-performance.ts",
         "src/lib/fixture-risk.ts",
-        "src/lib/fixture-valuation-aggregate.ts",
         "src/lib/fixture-xirr.ts",
         "src/lib/position-service.test.ts",
         "src/lib/statistics-engine.test.ts",
@@ -1003,6 +1005,7 @@
         "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-account-inventory.ts",
         "src/lib/recorded-capital-flows.ts",
+        "src/lib/recorded-fixture-valuation-aggregate.ts",
         "src/lib/user-lifecycle.integration.test.ts",
         "src/lib/user-lock.test.ts"
       ],
@@ -1381,6 +1384,7 @@
         "src/lib/historical-valuation-job.ts",
         "src/lib/historical-valuation-revisions.ts",
         "src/lib/recorded-capital-flows.ts",
+        "src/lib/recorded-fixture-valuation-aggregate.ts",
         "src/lib/recorded-portfolio-period.ts",
         "src/lib/draft-manual-trades.integration.test.ts",
         "src/lib/imports/service.integration.test.ts",
@@ -8127,6 +8131,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./recorded-fixture-valuation-aggregate.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-fixture-valuation-aggregate.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./recorded-portfolio-period.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/recorded-portfolio-period.ts",
@@ -8475,7 +8496,8 @@
       ],
       "dependents": [
         "src/lib/draft-cash-ledger.integration.test.ts",
-        "src/lib/historical-valuation-job.ts"
+        "src/lib/historical-valuation-job.ts",
+        "src/lib/recorded-fixture-valuation-aggregate.ts"
       ],
       "orphan": false,
       "source": "src/lib/historical-valuation-revisions.ts",
@@ -8666,6 +8688,23 @@
           "moduleSystem": "es6",
           "resolved": "src/lib/prisma.ts",
           "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./recorded-account-scope.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-account-scope.ts",
+          "valid": true
         }
       ],
       "dependents": [
@@ -8675,6 +8714,175 @@
       ],
       "orphan": false,
       "source": "src/lib/recorded-capital-flows.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [],
+      "dependents": [
+        "src/lib/recorded-capital-flows.ts",
+        "src/lib/recorded-fixture-valuation-aggregate.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/recorded-account-scope.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./account-lock.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-lock.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-valuation-aggregate.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-valuation-aggregate.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-valuation-revisions.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-valuation-revisions.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./prisma.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/prisma.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./recorded-account-scope.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-account-scope.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/recorded-fixture-valuation-aggregate.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/recorded-fixture-valuation-aggregate.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/recorded-fixture-valuation-aggregate.ts",
+        "src/lib/fixture-valuation-aggregate.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/fixture-valuation-aggregate.ts",
       "valid": true
     },
     {
@@ -9234,34 +9442,6 @@
       "dependents": [],
       "orphan": false,
       "source": "src/lib/fixture-valuation-aggregate.test.ts",
-      "valid": true
-    },
-    {
-      "dependencies": [
-        {
-          "circular": false,
-          "coreModule": false,
-          "couldNotResolve": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "dynamic": false,
-          "exoticallyRequired": false,
-          "followable": true,
-          "matchesDoNotFollow": false,
-          "module": "./accounting-values.js",
-          "moduleSystem": "es6",
-          "resolved": "src/lib/accounting-values.ts",
-          "valid": true
-        }
-      ],
-      "dependents": [
-        "src/lib/fixture-valuation-aggregate.test.ts",
-        "src/lib/portfolio-fixture-integration.test.ts"
-      ],
-      "orphan": false,
-      "source": "src/lib/fixture-valuation-aggregate.ts",
       "valid": true
     },
     {
@@ -10784,6 +10964,31 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./recorded-fixture-valuation-aggregate.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-fixture-valuation-aggregate.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/recorded-fixture-valuation-aggregate.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./recorded-portfolio-period.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/recorded-portfolio-period.ts",
@@ -11443,8 +11648,8 @@
         }
       ]
     },
-    "totalCruised": 197,
-    "totalDependenciesCruised": 539,
+    "totalCruised": 200,
+    "totalDependenciesCruised": 549,
     "violations": [],
     "warn": 0
   }

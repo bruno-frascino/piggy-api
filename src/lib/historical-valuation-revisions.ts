@@ -301,6 +301,36 @@ async function writeHistoricalValuationRevision(
   )
 }
 
+/** Caller must provide an active transaction; account locks remain held until it ends. */
+export async function readLatestHistoricalValuationRevisionLocked(
+  db: Parameters<typeof readHistoricalAccountInventoryLocked>[0] &
+    Pick<typeof prisma, 'accountValuationRevision'>,
+  userId: string,
+  accountId: string,
+  date: string
+) {
+  const snapshot = await readHistoricalAccountInventoryLocked(
+    db,
+    userId,
+    accountId,
+    date
+  )
+  const latest = await db.accountValuationRevision.findFirst({
+    where: {
+      accountId,
+      valuationDate: new Date(`${date}T00:00:00.000Z`),
+    },
+    orderBy: { version: 'desc' },
+  })
+  return {
+    inventory: snapshot.inventory,
+    reviewedAsOfDate: snapshot.state.sourceObservationDate,
+    valuation: latest
+      ? { revision: latest, status: revisionStatus(latest, latest, snapshot) }
+      : null,
+  }
+}
+
 export async function readLatestHistoricalValuationRevision(
   userId: string,
   accountId: string,
@@ -308,22 +338,13 @@ export async function readLatestHistoricalValuationRevision(
 ) {
   return prisma.$transaction(
     async (db) => {
-      const snapshot = await readHistoricalAccountInventoryLocked(
+      const { valuation } = await readLatestHistoricalValuationRevisionLocked(
         db,
         userId,
         accountId,
         date
       )
-      const latest = await db.accountValuationRevision.findFirst({
-        where: {
-          accountId,
-          valuationDate: new Date(`${date}T00:00:00.000Z`),
-        },
-        orderBy: { version: 'desc' },
-      })
-      return latest
-        ? { revision: latest, status: revisionStatus(latest, latest, snapshot) }
-        : null
+      return valuation
     },
     { isolationLevel: 'ReadCommitted', timeout: 20000, maxWait: 5000 }
   )

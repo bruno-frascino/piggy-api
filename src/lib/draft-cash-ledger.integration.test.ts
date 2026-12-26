@@ -6467,6 +6467,174 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({ status: 409 })
     })
 
+    it('aggregates recorded fixture revisions only when every selected account is current and complete', async () => {
+      const { ensureHistoricalValuationRevision } =
+        await import('./historical-valuation-revisions.js')
+      const { readRecordedFixtureValuationAggregate } =
+        await import('./recorded-fixture-valuation-aggregate.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const first = await fixture('100')
+      const second = await fixture('50')
+      await confirmCashLedger(first.accountId, first.statementId)
+      await confirmCashLedger(second.accountId, second.statementId)
+      const date = '2026-10-03'
+      const ensure = (accountId: string) =>
+        ensureHistoricalValuationRevision(first.userId, accountId, date, {
+          prices: [],
+          fx: [],
+        })
+      const read = () =>
+        readRecordedFixtureValuationAggregate(
+          first.userId,
+          [second.accountId, first.accountId],
+          date
+        )
+      await ensure(first.accountId)
+      expect(await read()).toMatchObject({
+        status: 'UNAVAILABLE',
+        issues: [{ accountId: second.accountId, reason: 'MISSING_ACCOUNT' }],
+      })
+      await ensure(second.accountId)
+      expect(await read()).toMatchObject({
+        status: 'AVAILABLE',
+        inputVerification: 'CALLER_ASSERTED',
+        totalValueAud: '150',
+      })
+      await postAccountCapitalFlow(
+        first.userId,
+        first.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-02', amount: '10' })
+      )
+      const stale = await read()
+      expect(stale).toMatchObject({
+        status: 'UNAVAILABLE',
+        issues: [{ accountId: first.accountId, reason: 'STALE_REVISION' }],
+      })
+      expect(stale).not.toHaveProperty('totalValueAud')
+      await ensure(first.accountId)
+      expect(await read()).toMatchObject({
+        status: 'AVAILABLE',
+        totalValueAud: '160',
+      })
+      await postAccountCapitalFlow(
+        first.userId,
+        first.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-04', amount: '5' })
+      )
+      expect(await read()).toMatchObject({
+        status: 'AVAILABLE',
+        totalValueAud: '160',
+        accounts: expect.arrayContaining([
+          expect.objectContaining({
+            accountId: first.accountId,
+            auditNumber: 2,
+          }),
+        ]),
+      })
+      const withHolding = await fixture('20', false, false, true)
+      await confirmCashLedger(withHolding.accountId, withHolding.statementId)
+      await ensure(withHolding.accountId)
+      const incomplete = await readRecordedFixtureValuationAggregate(
+        first.userId,
+        [first.accountId, withHolding.accountId],
+        date
+      )
+      expect(incomplete).toMatchObject({
+        status: 'UNAVAILABLE',
+        issues: [
+          { accountId: withHolding.accountId, reason: 'INCOMPLETE_VALUATION' },
+        ],
+      })
+      expect(incomplete).not.toHaveProperty('totalValueAud')
+
+      const other = await prisma.user.create({
+        data: {
+          email: `valuation-scope-${randomUUID()}@example.invalid`,
+          passwordHash: 'test-fixture-not-a-login',
+        },
+      })
+      try {
+        await expect(
+          readRecordedFixtureValuationAggregate(
+            other.id,
+            [first.accountId],
+            date
+          )
+        ).rejects.toMatchObject({ status: 404 })
+      } finally {
+        await prisma.user.delete({ where: { id: other.id } })
+      }
+      const stored = await prisma.accountValuationRevision.findFirstOrThrow({
+        where: { accountId: first.accountId },
+        orderBy: { version: 'desc' },
+      })
+      await prisma.accountValuationRevision.update({
+        where: { id: stored.id },
+        data: { result: { accountId: second.accountId } },
+      })
+      await expect(read()).rejects.toMatchObject({ status: 409 })
+      await prisma.tradingAccount.update({
+        where: { id: second.accountId },
+        data: { isDemo: true },
+      })
+      await expect(
+        readRecordedFixtureValuationAggregate(
+          first.userId,
+          [second.accountId],
+          date
+        )
+      ).rejects.toMatchObject({ status: 409 })
+    })
+
+    it('does not mix stored valuation heads with a concurrent paired transfer', async () => {
+      const { ensureHistoricalValuationRevision } =
+        await import('./historical-valuation-revisions.js')
+      const { readRecordedFixtureValuationAggregate } =
+        await import('./recorded-fixture-valuation-aggregate.js')
+      const { postAccountCashTransfer } = await import('./draft-cash-ledger.js')
+      const source = await fixture('100')
+      const destination = await fixture('50')
+      await confirmCashLedger(source.accountId, source.statementId)
+      await confirmCashLedger(destination.accountId, destination.statementId)
+      for (const accountId of [source.accountId, destination.accountId])
+        await ensureHistoricalValuationRevision(
+          source.userId,
+          accountId,
+          '2026-10-03',
+          { prices: [], fx: [] }
+        )
+      const [aggregate] = await Promise.all([
+        readRecordedFixtureValuationAggregate(
+          source.userId,
+          [destination.accountId, source.accountId],
+          '2026-10-03'
+        ),
+        postAccountCashTransfer(source.userId, source.accountId, {
+          toAccountId: destination.accountId,
+          idempotencyKey: randomUUID(),
+          effectiveDate: '2026-10-02',
+          sourceSequence: 1,
+          destinationSequence: 1,
+          currency: 'AUD',
+          amount: '40',
+          fee: '1',
+          sourceReference: `transfer-${randomUUID()}`,
+        }),
+      ])
+      const numbers = aggregate.accounts.map((account) => account.auditNumber)
+      if (aggregate.status === 'AVAILABLE') {
+        expect(aggregate.totalValueAud).toBe('150')
+        expect(numbers).toEqual([0, 0])
+      } else {
+        expect(numbers).toEqual([1, 1])
+        expect(aggregate.issues).toHaveLength(2)
+        expect(
+          aggregate.issues.every((issue) => issue.reason === 'STALE_REVISION')
+        ).toBe(true)
+        expect(aggregate).not.toHaveProperty('totalValueAud')
+      }
+    })
+
     it('ensures one current scheduled revision across retries, source changes and backdated activity', async () => {
       const { ensureHistoricalValuationRevision } =
         await import('./historical-valuation-revisions.js')

@@ -2043,13 +2043,22 @@
     "startLine": 200
   },
   {
-    "endLine": 330,
+    "endLine": 332,
+    "file": "src/lib/historical-valuation-revisions.ts",
+    "jsdoc": "Caller must provide an active transaction; account locks remain held until it ends.",
+    "kind": "FunctionDeclaration",
+    "name": "readLatestHistoricalValuationRevisionLocked",
+    "signature": "export async function readLatestHistoricalValuationRevisionLocked( db: Parameters<typeof readHistoricalAccountInventoryLocked>[0] & Pick<typeof prisma, 'accountValuationRevision'>, userId: string, accountId: string, date: string )",
+    "startLine": 305
+  },
+  {
+    "endLine": 351,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLatestHistoricalValuationRevision",
     "signature": "export async function readLatestHistoricalValuationRevision( userId: string, accountId: string, date: string )",
-    "startLine": 304
+    "startLine": 334
   },
   {
     "endLine": 18,
@@ -3078,22 +3087,40 @@
     "startLine": 37
   },
   {
-    "endLine": 233,
+    "endLine": 21,
+    "file": "src/lib/recorded-account-scope.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "isRecordedAccountScope",
+    "signature": "export function isRecordedAccountScope(value: unknown): value is string[]",
+    "startLine": 3
+  },
+  {
+    "endLine": 216,
     "file": "src/lib/recorded-capital-flows.ts",
     "jsdoc": "Caller must provide an active transaction; locks remain held until it ends.",
     "kind": "FunctionDeclaration",
     "name": "readRecordedCapitalFlowsLocked",
     "signature": "export async function readRecordedCapitalFlowsLocked( db: Parameters<typeof readLiveCashState>[0], userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
-    "startLine": 58
+    "startLine": 41
   },
   {
-    "endLine": 254,
+    "endLine": 237,
     "file": "src/lib/recorded-capital-flows.ts",
     "jsdoc": "Internal end-of-day flows only; account audit heads must be revalidated after unlock.",
     "kind": "FunctionDeclaration",
     "name": "readRecordedCapitalFlows",
     "signature": "export async function readRecordedCapitalFlows( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
-    "startLine": 236
+    "startLine": 219
+  },
+  {
+    "endLine": 141,
+    "file": "src/lib/recorded-fixture-valuation-aggregate.ts",
+    "jsdoc": "Internal aggregation of caller-asserted fixture inputs, not verified market valuations.",
+    "kind": "FunctionDeclaration",
+    "name": "readRecordedFixtureValuationAggregate",
+    "signature": "export async function readRecordedFixtureValuationAggregate( userId: string, selectedAccountIds: string[], date: string )",
+    "startLine": 70
   },
   {
     "endLine": 71,
