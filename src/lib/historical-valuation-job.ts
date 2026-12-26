@@ -1,5 +1,6 @@
 import { sydneyCalendarDate } from './accounting-preview.js'
 import { isAccountingDate } from './accounting-values.js'
+import type { HistoricalValuationInputs } from './historical-account-valuation.js'
 import { ensureHistoricalValuationRevision } from './historical-valuation-revisions.js'
 import { prisma } from './prisma.js'
 
@@ -13,6 +14,11 @@ interface ValuationJobOptions {
   afterAccountId?: string
   limit?: number
 }
+
+type FixtureObservationReader = (selection: {
+  accountId: string
+  date: string
+}) => HistoricalValuationInputs | Promise<HistoricalValuationInputs>
 
 function nextDay(date: string) {
   return new Date(Date.parse(`${date}T00:00:00Z`) + DAY_MS)
@@ -49,7 +55,13 @@ async function assertFixtureDatabase() {
     )
 }
 
-export async function runHistoricalValuationJob(options: ValuationJobOptions) {
+export async function runHistoricalValuationJob(
+  options: ValuationJobOptions,
+  readFixtureObservations: FixtureObservationReader = () => ({
+    prices: [],
+    fx: [],
+  })
+) {
   const { from, to, afterAccountId } = options
   const limit = options.limit ?? MAX_ATTEMPTS
   if (
@@ -114,11 +126,15 @@ export async function runHistoricalValuationJob(options: ValuationJobOptions) {
     for (const account of batch) {
       result.attempted++
       try {
+        const inputs = await readFixtureObservations({
+          accountId: account.id,
+          date,
+        })
         const saved = await ensureHistoricalValuationRevision(
           account.userId,
           account.id,
           date,
-          { prices: [], fx: [] },
+          inputs,
           { preserveSuppliedInputs: true }
         )
         const value = saved.revision.result

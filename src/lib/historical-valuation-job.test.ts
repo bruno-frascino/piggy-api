@@ -37,6 +37,7 @@ afterEach(() => {
 describe('runHistoricalValuationJob', () => {
   it('refuses production, non-fixture and overridden database targets before querying', async () => {
     const options = { from: '2026-10-02', to: '2026-10-02' }
+    const readFixture = vi.fn().mockResolvedValue({ prices: [], fx: [] })
     for (const [nodeEnv, url] of [
       ['production', 'postgresql://localhost/valuation_test'],
       ['development', 'postgresql://localhost/valuation_test'],
@@ -49,12 +50,13 @@ describe('runHistoricalValuationJob', () => {
     ] as const) {
       vi.stubEnv('NODE_ENV', nodeEnv)
       vi.stubEnv('DATABASE_URL', url)
-      await expect(runHistoricalValuationJob(options)).rejects.toThrow(
-        'require a local test database'
-      )
+      await expect(
+        runHistoricalValuationJob(options, readFixture)
+      ).rejects.toThrow('require a local test database')
     }
     expect(mocks.queryRaw).not.toHaveBeenCalled()
     expect(mocks.findMany).not.toHaveBeenCalled()
+    expect(readFixture).not.toHaveBeenCalled()
   })
 
   it('rejects a connected database that does not match the fixture target', async () => {
@@ -159,6 +161,88 @@ describe('runHistoricalValuationJob', () => {
       '2026-10-02',
       '2026-10-03',
     ])
+  })
+
+  it('passes account-specific fixture observations to the revision writer', async () => {
+    mocks.findMany.mockResolvedValue([
+      { id: 'a', userId: 'owner-a' },
+      { id: 'b', userId: 'owner-b' },
+    ])
+    mocks.ensure.mockResolvedValue({
+      reused: false,
+      revision: { result: { completeness: 'INCOMPLETE' } },
+    })
+    const observations = {
+      prices: [],
+      fx: [
+        {
+          currency: 'USD',
+          source: 'RBA' as const,
+          sourceUrl: 'https://example.invalid/fixture',
+          observationDate: '2026-10-02',
+          retrievedAt: '2026-10-03T00:00:00Z',
+          foreignUnitsPerAud: '0.5',
+          rateToAud: '2',
+          calendarVersion: 'fixture',
+        },
+      ],
+    }
+    const readFixture = vi.fn(
+      ({ accountId }: { accountId: string; date: string }) =>
+        accountId === 'a' ? observations : { prices: [], fx: [] }
+    )
+    await runHistoricalValuationJob(
+      { from: '2026-10-02', to: '2026-10-02' },
+      readFixture
+    )
+    expect(readFixture).toHaveBeenCalledWith({
+      accountId: 'a',
+      date: '2026-10-02',
+    })
+    expect(readFixture).toHaveBeenCalledWith({
+      accountId: 'b',
+      date: '2026-10-02',
+    })
+    expect(mocks.ensure).toHaveBeenCalledWith(
+      'owner-a',
+      'a',
+      '2026-10-02',
+      observations,
+      { preserveSuppliedInputs: true }
+    )
+    expect(mocks.ensure).toHaveBeenCalledWith(
+      'owner-b',
+      'b',
+      '2026-10-02',
+      { prices: [], fx: [] },
+      { preserveSuppliedInputs: true }
+    )
+  })
+
+  it('reports fixture loading failures and retries without writing that account', async () => {
+    mocks.findMany.mockResolvedValue([{ id: 'a', userId: 'owner-a' }])
+    mocks.ensure.mockResolvedValue({
+      reused: false,
+      revision: { result: { completeness: 'INCOMPLETE' } },
+    })
+    const readFixture = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Fixture unavailable'))
+      .mockResolvedValue({ prices: [], fx: [] })
+    const options = { from: '2026-10-02', to: '2026-10-02' }
+    expect(
+      (await runHistoricalValuationJob(options, readFixture)).failures
+    ).toEqual([
+      { date: '2026-10-02', accountId: 'a', error: 'Fixture unavailable' },
+    ])
+    expect(mocks.ensure).not.toHaveBeenCalled()
+    expect(await runHistoricalValuationJob(options, readFixture)).toMatchObject(
+      {
+        created: 1,
+        failures: [],
+      }
+    )
+    expect(mocks.ensure).toHaveBeenCalledTimes(1)
   })
 
   it('reports individual failures and allows the same batch to be retried', async () => {

@@ -11565,6 +11565,68 @@ describe.skipIf(!enabled)(
         incomplete: 1,
         failures: [],
       })
+      if (!first.incomeAssetId) throw new Error('Missing fixture holding')
+      const asset = await prisma.asset.findUniqueOrThrow({
+        where: { id: first.incomeAssetId },
+        include: { exchange: true },
+      })
+      const observations = (price: string): HistoricalValuationInputs => ({
+        prices: [
+          {
+            assetId: asset.id,
+            symbol: asset.symbol,
+            assetType: asset.assetType,
+            exchangeCode: asset.exchange.code,
+            currency: asset.exchange.currency,
+            price,
+            source: 'fixture',
+            sourceUrl: 'https://example.invalid/fixture',
+            observationDate: '2026-10-03',
+            observedAt: '2026-10-03T05:00:00Z',
+            retrievedAt: '2026-10-03T06:00:00Z',
+            priceKind: 'SESSION_CLOSE',
+            priceBasis: 'UNADJUSTED',
+            freshness: 'CURRENT',
+          },
+        ],
+        fx: [],
+      })
+      const runWithPrice = (price: string) =>
+        runHistoricalValuationJob(options, () => observations(price))
+      expect(await runWithPrice('42')).toMatchObject({
+        created: 1,
+        incomplete: 0,
+        failures: [],
+      })
+      expect(await runWithPrice('42')).toMatchObject({
+        reused: 1,
+        incomplete: 0,
+        failures: [],
+      })
+      expect(await runWithPrice('43')).toMatchObject({
+        created: 1,
+        incomplete: 0,
+        failures: [],
+      })
+      const revisions = await prisma.accountValuationRevision.findMany({
+        where: { accountId: first.accountId },
+        orderBy: { version: 'asc' },
+      })
+      expect(revisions).toHaveLength(3)
+      expect(revisions[1].result).toMatchObject({
+        inputVerification: 'CALLER_ASSERTED',
+        totalValueAud: '142',
+      })
+      expect(revisions[2].result).toMatchObject({
+        inputVerification: 'CALLER_ASSERTED',
+        totalValueAud: '143',
+      })
+      expect((await runHistoricalValuationJob(options)).failures).toEqual([
+        expect.objectContaining({
+          accountId: first.accountId,
+          error: expect.stringContaining('cannot replace supplied inputs'),
+        }),
+      ])
     })
 
     it('serializes competing live spending and rolls back an unaffordable BUY', async () => {

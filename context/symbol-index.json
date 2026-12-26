@@ -1971,13 +1971,13 @@
     "startLine": 244
   },
   {
-    "endLine": 159,
+    "endLine": 175,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "runHistoricalValuationJob",
-    "signature": "export async function runHistoricalValuationJob(options: ValuationJobOptions)",
-    "startLine": 52
+    "signature": "export async function runHistoricalValuationJob( options: ValuationJobOptions, readFixtureObservations: FixtureObservationReader = () => (",
+    "startLine": 58
   },
   {
     "endLine": 198,

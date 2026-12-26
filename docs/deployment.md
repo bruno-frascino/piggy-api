@@ -50,7 +50,8 @@ procedure is delivered merely by this documentation.
   `-`-delimited word, and checks the connected database name. These checks do not prove a
   database is disposable; the operator must still select an isolated fixture database.
   URL query parameters other than `schema=public` are rejected. The command supplies no historical
-  prices or FX observations and does not authenticate any source. Do not install a
+  prices or FX observations and does not authenticate any source. An internal callback
+  exists only for synthetic observations in fixture tests; it enables no provider. Do not install a
   production cron or use its results for returns until source verification, monitoring and
   the [valuation release gates](./portfolio-foundation-plan.md) are complete.
 
