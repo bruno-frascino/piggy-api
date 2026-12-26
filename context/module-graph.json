@@ -8545,9 +8545,9 @@
           "couldNotResolve": false,
           "dependencyTypes": [
             "local",
-            "import"
+            "dynamic-import"
           ],
-          "dynamic": false,
+          "dynamic": true,
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,

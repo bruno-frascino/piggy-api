@@ -1908,49 +1908,49 @@
     "startLine": 222
   },
   {
-    "endLine": 37,
+    "endLine": 34,
     "file": "src/lib/historical-account-valuation.ts",
     "jsdoc": "",
     "kind": "InterfaceDeclaration",
     "name": "HistoricalPriceObservation",
     "signature": "export interface HistoricalPriceObservation",
-    "startLine": 22
+    "startLine": 19
   },
   {
-    "endLine": 48,
+    "endLine": 45,
     "file": "src/lib/historical-account-valuation.ts",
     "jsdoc": "",
     "kind": "TypeAliasDeclaration",
     "name": "HistoricalFxObservation",
     "signature": "export type HistoricalFxObservation = Pick< ValuationFxObservation, | 'currency' | 'source' | 'sourceUrl' | 'observationDate' | 'retrievedAt' | 'foreignUnitsPerAud' | 'rateToAud' > &",
-    "startLine": 39
+    "startLine": 36
   },
   {
-    "endLine": 53,
+    "endLine": 50,
     "file": "src/lib/historical-account-valuation.ts",
     "jsdoc": "",
     "kind": "InterfaceDeclaration",
     "name": "HistoricalValuationInputs",
     "signature": "export interface HistoricalValuationInputs",
-    "startLine": 50
+    "startLine": 47
   },
   {
-    "endLine": 339,
+    "endLine": 336,
     "file": "src/lib/historical-account-valuation.ts",
     "jsdoc": "Internal calculation only. Callers must independently verify source entitlement, price semantics and freshness; no historical price source is enabled here.",
     "kind": "FunctionDeclaration",
     "name": "calculateHistoricalAccountValuation",
     "signature": "export function calculateHistoricalAccountValuation( inventory: HistoricalAccountInventory, inputs: HistoricalValuationInputs, now: Date = new Date() )",
-    "startLine": 133
+    "startLine": 130
   },
   {
-    "endLine": 353,
+    "endLine": 352,
     "file": "src/lib/historical-account-valuation.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readHistoricalAccountValuation",
     "signature": "export async function readHistoricalAccountValuation( userId: string, accountId: string, date: string, inputs: HistoricalValuationInputs )",
-    "startLine": 341
+    "startLine": 338
   },
   {
     "endLine": 15,

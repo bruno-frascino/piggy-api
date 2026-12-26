@@ -6,10 +6,7 @@ import {
   isAccountingDate,
 } from './accounting-values.js'
 import type { ValuationFxObservation } from './fx-rates.js'
-import {
-  readHistoricalAccountInventory,
-  type HistoricalAccountInventory,
-} from './historical-account-inventory.js'
+import type { HistoricalAccountInventory } from './historical-account-inventory.js'
 import {
   isRbaPublicationDay,
   rbaBusinessDaysBetween,
@@ -344,6 +341,8 @@ export async function readHistoricalAccountValuation(
   date: string,
   inputs: HistoricalValuationInputs
 ) {
+  const { readHistoricalAccountInventory } =
+    await import('./historical-account-inventory.js')
   const inventory = await readHistoricalAccountInventory(
     userId,
     accountId,

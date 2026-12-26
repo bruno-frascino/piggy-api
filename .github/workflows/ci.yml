@@ -26,11 +26,11 @@ jobs:
       - name: Lint
         run: yarn lint
 
-      - name: Test
-        run: yarn test --run
-
       - name: Generate Prisma client
         run: yarn prisma generate
+
+      - name: Test
+        run: yarn test --run
 
       - name: Build
         run: yarn build

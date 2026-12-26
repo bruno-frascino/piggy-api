@@ -67,6 +67,21 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('historical account valuation calculation', () => {
+  it('loads the calculation without initializing the inventory reader', async () => {
+    vi.resetModules()
+    vi.doMock('./historical-account-inventory.js', () => {
+      throw new Error('Inventory reader should not load for calculations')
+    })
+    try {
+      const { calculateHistoricalAccountValuation: calculate } =
+        await import('./historical-account-valuation.js')
+      expect(calculate(inventory, inputs).totalValueAud).toBe('182.5')
+    } finally {
+      vi.doUnmock('./historical-account-inventory.js')
+      vi.resetModules()
+    }
+  })
+
   it('combines dated holdings and cash with verified input identities and provenance', () => {
     const result = calculateHistoricalAccountValuation(inventory, inputs)
     expect(result).toMatchObject({
