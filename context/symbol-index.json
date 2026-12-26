@@ -1764,6 +1764,15 @@
     "startLine": 60
   },
   {
+    "endLine": 135,
+    "file": "src/lib/fixture-valuation-aggregate.ts",
+    "jsdoc": "Aggregates caller-asserted fixture revisions, not verified account snapshots.",
+    "kind": "FunctionDeclaration",
+    "name": "aggregateFixtureValuations",
+    "signature": "export function aggregateFixtureValuations(input:",
+    "startLine": 40
+  },
+  {
     "endLine": 158,
     "file": "src/lib/fixture-xirr.ts",
     "jsdoc": "Fixture-only XIRR for caller-asserted dates, values, flows and completeness.",

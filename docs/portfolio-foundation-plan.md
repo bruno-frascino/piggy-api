@@ -167,6 +167,8 @@ not a claim that code, deployment or release gates have already passed.
       accounts; a missing account or component must not be silently treated as zero.
       Keep legacy/synthetic series distinct and retain demo exclusions. Update API docs,
       manual frontend types, contracts and generated context for any surface changes.
+      A fixture-only aggregation now tests explicit scope, revision status and completeness;
+      it does not authenticate eligibility or expose a presentation surface.
 - [ ] **4E. Reconcile split-history gates.** Review the existing split-aware cash and
       opening-certification fences and broader historical dependency protections using
       recorded data. Relax a fence only after its complete writer/read/replay scope and
@@ -946,6 +948,15 @@ repeat the original range after failures or concurrent eligibility changes, and 
 advance a cursor while failures remain. Production scheduling and reliable monitoring
 require a separate release gate. The full isolated cash-ledger suite passed (160 tests),
 alongside 41 focused inventory, valuation and job tests, a backend build and scoped lint.
+
+The internal 4D aggregation fixture sums up to 1,000 explicit, distinct selected-account
+revisions for one Sydney end-of-day date. Every supplied revision must claim current status,
+eligible account, complete AUD value and the same calculation methodology; missing, stale,
+superseded, ineligible, unknown or incomplete inputs make the total unavailable, with the
+first blocking reason per account. No partial total is returned. Values allow up to 100 integer
+and 12 fractional digits; bounded summation retains their precision. Eligibility, revision
+status and source data remain caller assertions; this fixture does not check ownership, demo
+exclusion, atomic cross-account consistency or entitlement and is not an API or UI.
 
 ### 5. Ship proper investment returns and rebuild risk metrics
 

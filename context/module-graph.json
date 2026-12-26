@@ -798,6 +798,7 @@
         "src/lib/fixture-flow-classification.ts",
         "src/lib/fixture-performance.ts",
         "src/lib/fixture-risk.ts",
+        "src/lib/fixture-valuation-aggregate.ts",
         "src/lib/fixture-xirr.ts",
         "src/lib/position-service.test.ts",
         "src/lib/statistics-engine.test.ts",
@@ -8493,6 +8494,7 @@
       ],
       "dependents": [
         "src/lib/historical-valuation-revisions.ts",
+        "src/lib/fixture-valuation-aggregate.test.ts",
         "src/lib/historical-account-inventory.test.ts",
         "src/lib/historical-account-valuation.test.ts"
       ],
@@ -8950,6 +8952,75 @@
       ],
       "orphan": false,
       "source": "src/lib/fixture-risk.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-valuation-aggregate.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-valuation-aggregate.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-valuation.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/fixture-valuation-aggregate.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/fixture-valuation-aggregate.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/fixture-valuation-aggregate.ts",
       "valid": true
     },
     {
@@ -10970,8 +11041,8 @@
         }
       ]
     },
-    "totalCruised": 190,
-    "totalDependenciesCruised": 516,
+    "totalCruised": 192,
+    "totalDependenciesCruised": 519,
     "violations": [],
     "warn": 0
   }

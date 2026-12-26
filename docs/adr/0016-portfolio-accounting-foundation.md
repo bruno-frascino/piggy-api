@@ -299,6 +299,15 @@ prices, FX or entitlement, and split/cash-completeness gates remain in force. No
 historical price source, schedule, public valuation or historical returns are enabled by this
 foundation.
 
+A separate fixture-only aggregation accepts up to 1,000 distinct explicitly selected accounts
+for one Sydney end-of-day date. It accepts only caller-asserted eligible, current, complete
+AUD historical revisions, returning no partial total if an account is missing, ineligible,
+unknown, stale, superseded or incomplete. Amounts are bounded to 100 integer and 12 fractional
+digits and summed without losing that precision; the output retains revision IDs and the first
+blocking reason per account. It does not authenticate ownership, eligibility, demo exclusion,
+revision status, observation provenance or cross-account snapshot consistency. It is not a
+production aggregate, public endpoint or UI.
+
 ### Stock splits and consolidations (complete, released with explicit gates)
 
 The user approved a statement-supported initial slice for stock splits and consolidations.
