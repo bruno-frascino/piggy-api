@@ -604,6 +604,7 @@
         "src/lib/cash-revisions.integration.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-account-inventory.ts",
+        "src/lib/recorded-capital-flows.ts",
         "src/lib/draft-cash-ledger.test.ts",
         "src/lib/draft-manual-trades.integration.test.ts",
         "src/lib/imports/service.integration.test.ts",
@@ -697,6 +698,7 @@
         "src/lib/draft-cash-evidence.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-account-inventory.ts",
+        "src/lib/recorded-capital-flows.ts",
         "src/lib/draft-cash-ledger.test.ts",
         "src/lib/opening-confirmation-service.test.ts",
         "src/lib/position-mutations.integration.test.ts"
@@ -750,6 +752,7 @@
         "src/lib/historical-valuation-job.ts",
         "src/lib/historical-valuation-revisions.ts",
         "src/lib/historical-account-valuation.ts",
+        "src/lib/recorded-capital-flows.ts",
         "src/lib/opening-confirmation-service.test.ts",
         "src/scripts/historical-valuations.ts"
       ],
@@ -795,6 +798,7 @@
         "src/lib/historical-account-inventory.ts",
         "src/lib/historical-valuation-job.ts",
         "src/lib/historical-account-valuation.ts",
+        "src/lib/recorded-capital-flows.ts",
         "src/lib/fixture-flow-classification.ts",
         "src/lib/fixture-performance.ts",
         "src/lib/fixture-risk.ts",
@@ -998,6 +1002,7 @@
         "src/lib/account-lock.test.ts",
         "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-account-inventory.ts",
+        "src/lib/recorded-capital-flows.ts",
         "src/lib/user-lifecycle.integration.test.ts",
         "src/lib/user-lock.test.ts"
       ],
@@ -1375,6 +1380,7 @@
         "src/lib/historical-account-inventory.ts",
         "src/lib/historical-valuation-job.ts",
         "src/lib/historical-valuation-revisions.ts",
+        "src/lib/recorded-capital-flows.ts",
         "src/lib/draft-manual-trades.integration.test.ts",
         "src/lib/imports/service.integration.test.ts",
         "src/lib/opening-statements.integration.test.ts",
@@ -8103,6 +8109,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./recorded-capital-flows.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-capital-flows.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./stored-parcel-inventory.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/stored-parcel-inventory.ts",
@@ -8519,6 +8542,119 @@
       ],
       "orphan": false,
       "source": "src/lib/historical-account-valuation.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./account-lock.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-lock.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-preview.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-preview.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./cash-ledger.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/cash-ledger.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./draft-cash-ledger.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/draft-cash-ledger.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./prisma.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/prisma.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/recorded-capital-flows.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/recorded-capital-flows.ts",
       "valid": true
     },
     {
@@ -10541,6 +10677,31 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./recorded-capital-flows.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-capital-flows.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/recorded-capital-flows.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./reinvestment-correction.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/reinvestment-correction.ts",
@@ -11175,8 +11336,8 @@
         }
       ]
     },
-    "totalCruised": 193,
-    "totalDependenciesCruised": 526,
+    "totalCruised": 195,
+    "totalDependenciesCruised": 534,
     "violations": [],
     "warn": 0
   }

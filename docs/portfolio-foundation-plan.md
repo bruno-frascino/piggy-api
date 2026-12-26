@@ -186,6 +186,15 @@ not a claim that code, deployment or release gates have already passed.
       XIRR policy and production risk remain outstanding. A separate daily risk fixture
       implements an explicitly experimental calendar and quality policy. Do not expose them
       as production results without the eligible valuation and flow evidence required by 5B.
+      An internal recorded-ledger reader now projects dated capital flows under ordered
+      selected-account locks, with current complete source reviews and funded effective
+      histories. Paired transfers cancel only inside the selected scope; fees remain
+      investment costs, not capital. Amounts remain in their original currencies and dates
+      are end-of-day, not exact flow-boundary valuations. The reader does not authenticate
+      broker evidence, supply FX, calculate returns, persist results, or expose an API.
+      It accepts at most 20 accounts and 50,000 effective commands, requires a completed
+      period inside each reviewed source boundary, and returns account audit heads that
+      must be revalidated before using the snapshot after its locks are released.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
       flow-boundary data, unsupported events and incomplete accounts explicitly unavailable.
@@ -984,6 +993,11 @@ Live valuation now also has its own retained-split fence after cash review, so a
 cash-certification change cannot implicitly enable valuation without a verified price
 basis. The tests do not establish complete reversal, correction, dependency or writer
 coverage and do not authorize relaxing any other fence.
+
+The internal recorded-ledger flow projection is independent of split certification: it
+requires the existing cash-completeness gate, including its split restriction. It covers
+confirmed real accounts, paired transfer corrections/reversals and explicit account
+selection, but is not a verified AUD flow series or evidence of complete market valuations.
 
 ### 5. Ship proper investment returns and rebuild risk metrics
 

@@ -3078,6 +3078,15 @@
     "startLine": 37
   },
   {
+    "endLine": 231,
+    "file": "src/lib/recorded-capital-flows.ts",
+    "jsdoc": "Internal end-of-day flows only; account audit heads must be revalidated after unlock.",
+    "kind": "FunctionDeclaration",
+    "name": "readRecordedCapitalFlows",
+    "signature": "export async function readRecordedCapitalFlows( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
+    "startLine": 34
+  },
+  {
     "endLine": 16,
     "file": "src/lib/reinvestment-correction.ts",
     "jsdoc": "",

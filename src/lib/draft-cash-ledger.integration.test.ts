@@ -2560,6 +2560,221 @@ describe.skipIf(!enabled)(
       ).rejects.toThrow(/Paired transfer revision/)
     })
 
+    it('projects effective selected-account capital flows through paired corrections and reversal', async () => {
+      const {
+        saveDraftCashOperation,
+        postAccountCapitalFlow,
+        postAccountCashTransfer,
+        readLiveCashTransferReview,
+        correctLiveCashTransfer,
+      } = await import('./draft-cash-ledger.js')
+      const { readRecordedCapitalFlows } =
+        await import('./recorded-capital-flows.js')
+      const source = await fixture('100')
+      const destination = await fixture('0')
+      await saveDraftCashOperation(
+        source.userId,
+        source.statementId,
+        capital(source.accountId, {
+          idempotencyKey: randomUUID(),
+          effectiveDate: '2026-10-02',
+          sequence: 2,
+          cash: { currency: 'AUD', amount: '5' },
+        })
+      )
+      await confirmCashLedger(source.accountId, source.statementId)
+      await confirmCashLedger(destination.accountId, destination.statementId)
+      await postAccountCapitalFlow(source.userId, source.accountId, {
+        kind: 'DEPOSIT',
+        idempotencyKey: randomUUID(),
+        effectiveDate: '2026-10-02',
+        sequence: 1,
+        currency: 'AUD',
+        amount: '10',
+        sourceReference: `deposit-${randomUUID()}`,
+      })
+      const transfer = await postAccountCashTransfer(
+        source.userId,
+        source.accountId,
+        {
+          toAccountId: destination.accountId,
+          idempotencyKey: randomUUID(),
+          effectiveDate: '2026-10-03',
+          sourceSequence: 1,
+          destinationSequence: 1,
+          currency: 'AUD',
+          amount: '40',
+          fee: '1',
+          sourceReference: `transfer-${randomUUID()}`,
+        }
+      )
+      const flows = (accountIds: string[]) =>
+        readRecordedCapitalFlows(
+          source.userId,
+          accountIds,
+          '2026-10-01',
+          '2026-10-07'
+        )
+      expect(await flows([source.accountId])).toMatchObject({
+        totals: [{ currency: 'AUD', amount: '-25' }],
+        events: [
+          { kind: 'DEPOSIT', amount: '10' },
+          { kind: 'DEPOSIT', amount: '5' },
+          { kind: 'TRANSFER_OUT', amount: '-40' },
+        ],
+      })
+      expect(await flows([destination.accountId])).toMatchObject({
+        totals: [{ currency: 'AUD', amount: '40' }],
+        events: [{ kind: 'TRANSFER_IN', amount: '40' }],
+      })
+      expect(
+        await flows([destination.accountId, source.accountId])
+      ).toMatchObject({
+        totals: [{ currency: 'AUD', amount: '15' }],
+        events: [
+          { kind: 'DEPOSIT', amount: '10' },
+          { kind: 'DEPOSIT', amount: '5' },
+        ],
+      })
+
+      let head = await readLiveCashTransferReview(
+        source.userId,
+        source.accountId,
+        transfer.sourceOperationId
+      )
+      await correctLiveCashTransfer(
+        source.userId,
+        source.accountId,
+        transfer.sourceOperationId,
+        {
+          idempotencyKey: randomUUID(),
+          reason: 'Correct transfer against statement',
+          sourceHead: head.sourceHead,
+          destinationHead: head.destinationHead,
+          replacement: {
+            effectiveDate: '2026-10-04',
+            sourceSequence: 1,
+            destinationSequence: 1,
+            amount: '35',
+            fee: '2',
+          },
+        }
+      )
+      expect(await flows([source.accountId])).toMatchObject({
+        totals: [{ currency: 'AUD', amount: '-20' }],
+        events: [
+          { kind: 'DEPOSIT', amount: '10' },
+          { kind: 'DEPOSIT', amount: '5' },
+          { kind: 'TRANSFER_OUT', amount: '-35', effectiveDate: '2026-10-04' },
+        ],
+      })
+      expect(
+        await flows([source.accountId, destination.accountId])
+      ).toMatchObject({
+        totals: [{ currency: 'AUD', amount: '15' }],
+      })
+      head = await readLiveCashTransferReview(
+        source.userId,
+        source.accountId,
+        transfer.sourceOperationId
+      )
+      await correctLiveCashTransfer(
+        source.userId,
+        source.accountId,
+        transfer.sourceOperationId,
+        {
+          idempotencyKey: randomUUID(),
+          reason: 'Reverse corrected transfer',
+          sourceHead: head.sourceHead,
+          destinationHead: head.destinationHead,
+          replacement: null,
+        }
+      )
+      expect(
+        await flows([source.accountId, destination.accountId])
+      ).toMatchObject({
+        totals: [{ currency: 'AUD', amount: '15' }],
+        events: [
+          { kind: 'DEPOSIT', amount: '10' },
+          { kind: 'DEPOSIT', amount: '5' },
+        ],
+      })
+      expect(await flows([destination.accountId])).toMatchObject({
+        totals: [],
+        events: [],
+      })
+
+      const other = await prisma.user.create({
+        data: {
+          email: `flow-fixture-${randomUUID()}@example.invalid`,
+          passwordHash: 'test-fixture-not-a-login',
+        },
+      })
+      try {
+        await expect(
+          readRecordedCapitalFlows(
+            other.id,
+            [source.accountId],
+            '2026-10-01',
+            '2026-10-07'
+          )
+        ).rejects.toMatchObject({ status: 404 })
+      } finally {
+        await prisma.user.delete({ where: { id: other.id } })
+      }
+
+      await prisma.accountCashPosting.updateMany({
+        where: { operationId: transfer.destinationOperationId },
+        data: { amount: '39' },
+      })
+      await expect(flows([source.accountId])).rejects.toThrow(
+        /Paired cash transfer/
+      )
+    })
+
+    it('reads one consistent selected-account audit while a paired transfer posts', async () => {
+      const { postAccountCashTransfer } = await import('./draft-cash-ledger.js')
+      const { readRecordedCapitalFlows } =
+        await import('./recorded-capital-flows.js')
+      const source = await fixture('100')
+      const destination = await fixture('0')
+      await confirmCashLedger(source.accountId, source.statementId)
+      await confirmCashLedger(destination.accountId, destination.statementId)
+      const [snapshot] = await Promise.all([
+        readRecordedCapitalFlows(
+          source.userId,
+          [destination.accountId, source.accountId],
+          '2026-10-01',
+          '2026-10-07'
+        ),
+        postAccountCashTransfer(source.userId, source.accountId, {
+          toAccountId: destination.accountId,
+          idempotencyKey: randomUUID(),
+          effectiveDate: '2026-10-03',
+          sourceSequence: 1,
+          destinationSequence: 1,
+          currency: 'AUD',
+          amount: '40',
+          fee: '1',
+          sourceReference: `transfer-${randomUUID()}`,
+        }),
+      ])
+      expect(snapshot.events).toEqual([])
+      expect(snapshot.accounts.map((account) => account.auditNumber)).toEqual(
+        snapshot.accounts[0].auditNumber === 0 ? [0, 0] : [1, 1]
+      )
+      const after = await readRecordedCapitalFlows(
+        source.userId,
+        [source.accountId, destination.accountId],
+        '2026-10-01',
+        '2026-10-07'
+      )
+      expect(after.accounts.map((account) => account.auditNumber)).toEqual([
+        1, 1,
+      ])
+      expect(after.events).toEqual([])
+    })
+
     it('posts paired same-currency transfers once, retains cross-account audit and rejects one-sided changes', async () => {
       const {
         postAccountCashTransfer,
