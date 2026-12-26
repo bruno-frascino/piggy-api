@@ -2570,6 +2570,8 @@ describe.skipIf(!enabled)(
       } = await import('./draft-cash-ledger.js')
       const { readRecordedCapitalFlows } =
         await import('./recorded-capital-flows.js')
+      const { readRecordedPortfolioPeriod } =
+        await import('./recorded-portfolio-period.js')
       const source = await fixture('100')
       const destination = await fixture('0')
       await saveDraftCashOperation(
@@ -2636,6 +2638,33 @@ describe.skipIf(!enabled)(
           { kind: 'DEPOSIT', amount: '5' },
         ],
       })
+      const period = () =>
+        readRecordedPortfolioPeriod(
+          source.userId,
+          [destination.accountId, source.accountId],
+          '2026-10-01',
+          '2026-10-07'
+        )
+      const beforeCorrection = await period()
+      expect(beforeCorrection.flows.totals).toEqual([
+        { currency: 'AUD', amount: '15' },
+      ])
+      expect(
+        beforeCorrection.accounts.find(
+          (account) => account.accountId === source.accountId
+        )
+      ).toMatchObject({
+        opening: { cash: [{ currency: 'AUD', amount: '100' }] },
+        closing: { cash: [{ currency: 'AUD', amount: '74' }] },
+      })
+      expect(
+        beforeCorrection.accounts.find(
+          (account) => account.accountId === destination.accountId
+        )
+      ).toMatchObject({
+        opening: { cash: [{ currency: 'AUD', amount: '0' }] },
+        closing: { cash: [{ currency: 'AUD', amount: '40' }] },
+      })
 
       let head = await readLiveCashTransferReview(
         source.userId,
@@ -2673,6 +2702,17 @@ describe.skipIf(!enabled)(
       ).toMatchObject({
         totals: [{ currency: 'AUD', amount: '15' }],
       })
+      const correctedPeriod = await period()
+      expect(
+        correctedPeriod.accounts.find(
+          (account) => account.accountId === source.accountId
+        )?.closing.cash
+      ).toMatchObject([{ currency: 'AUD', amount: '78' }])
+      expect(
+        correctedPeriod.accounts.find(
+          (account) => account.accountId === destination.accountId
+        )?.closing.cash
+      ).toMatchObject([{ currency: 'AUD', amount: '35' }])
       head = await readLiveCashTransferReview(
         source.userId,
         source.accountId,
@@ -2703,6 +2743,17 @@ describe.skipIf(!enabled)(
         totals: [],
         events: [],
       })
+      const reversedPeriod = await period()
+      expect(
+        reversedPeriod.accounts.find(
+          (account) => account.accountId === source.accountId
+        )?.closing.cash
+      ).toMatchObject([{ currency: 'AUD', amount: '115' }])
+      expect(
+        reversedPeriod.accounts.find(
+          (account) => account.accountId === destination.accountId
+        )?.closing.cash
+      ).toMatchObject([{ currency: 'AUD', amount: '0' }])
 
       const other = await prisma.user.create({
         data: {
@@ -2730,6 +2781,7 @@ describe.skipIf(!enabled)(
       await expect(flows([source.accountId])).rejects.toThrow(
         /Paired cash transfer/
       )
+      await expect(period()).rejects.toThrow(/Paired cash transfer/)
     })
 
     it('reads one consistent selected-account audit while a paired transfer posts', async () => {
@@ -2773,6 +2825,54 @@ describe.skipIf(!enabled)(
         1, 1,
       ])
       expect(after.events).toEqual([])
+    })
+
+    it('keeps portfolio-period inventories and flows consistent with concurrent paired posting', async () => {
+      const { postAccountCashTransfer } = await import('./draft-cash-ledger.js')
+      const { readRecordedPortfolioPeriod } =
+        await import('./recorded-portfolio-period.js')
+      const source = await fixture('100')
+      const destination = await fixture('0')
+      await confirmCashLedger(source.accountId, source.statementId)
+      await confirmCashLedger(destination.accountId, destination.statementId)
+      const [snapshot] = await Promise.all([
+        readRecordedPortfolioPeriod(
+          source.userId,
+          [destination.accountId, source.accountId],
+          '2026-10-01',
+          '2026-10-07'
+        ),
+        postAccountCashTransfer(source.userId, source.accountId, {
+          toAccountId: destination.accountId,
+          idempotencyKey: randomUUID(),
+          effectiveDate: '2026-10-03',
+          sourceSequence: 1,
+          destinationSequence: 1,
+          currency: 'AUD',
+          amount: '40',
+          fee: '1',
+          sourceReference: `transfer-${randomUUID()}`,
+        }),
+      ])
+      const numbers = snapshot.flows.accounts.map(
+        (account) => account.auditNumber
+      )
+      expect(numbers).toEqual(numbers[0] === 0 ? [0, 0] : [1, 1])
+      expect(snapshot.flows.events).toEqual([])
+      const sent = snapshot.accounts.find(
+        (account) => account.accountId === source.accountId
+      )
+      const received = snapshot.accounts.find(
+        (account) => account.accountId === destination.accountId
+      )
+      expect(sent?.closing.cash).toMatchObject([
+        { currency: 'AUD', amount: numbers[0] === 0 ? '100' : '59' },
+      ])
+      expect(received?.closing.cash).toMatchObject([
+        { currency: 'AUD', amount: numbers[0] === 0 ? '0' : '40' },
+      ])
+      expect(sent?.opening.auditNumber).toBe(numbers[0])
+      expect(received?.closing.auditNumber).toBe(numbers[0])
     })
 
     it('posts paired same-currency transfers once, retains cross-account audit and rejects one-sided changes', async () => {
@@ -5985,6 +6085,8 @@ describe.skipIf(!enabled)(
     it('reconstructs past holdings and cash from a consistent audited live account', async () => {
       const { readHistoricalAccountInventory } =
         await import('./historical-account-inventory.js')
+      const { readRecordedPortfolioPeriod } =
+        await import('./recorded-portfolio-period.js')
       const {
         postAccountCapitalFlow,
         readLiveCapitalOperations,
@@ -6032,6 +6134,28 @@ describe.skipIf(!enabled)(
         ],
         holdings: [],
       })
+      const period = () =>
+        readRecordedPortfolioPeriod(
+          f.userId,
+          [f.accountId],
+          '2026-10-02',
+          '2026-10-04'
+        )
+      expect(await period()).toMatchObject({
+        accounts: [
+          {
+            opening: {
+              cash: [{ currency: 'AUD', amount: '899' }],
+              holdings: [{ assetId: f.assetId, quantity: '10' }],
+            },
+            closing: {
+              cash: [{ currency: 'AUD', amount: '1148' }],
+              holdings: [],
+            },
+          },
+        ],
+        flows: { totals: [{ currency: 'AUD', amount: '50' }] },
+      })
       const head = await readLiveCapitalOperations(f.userId, f.accountId)
       await correctLiveCapitalOperation(
         f.userId,
@@ -6062,6 +6186,15 @@ describe.skipIf(!enabled)(
         ],
         holdings: [],
       })
+      expect(await period()).toMatchObject({
+        accounts: [
+          {
+            opening: { holdings: [{ assetId: f.assetId, quantity: '10' }] },
+            closing: { cash: [{ currency: 'AUD', amount: '1173' }] },
+          },
+        ],
+        flows: { totals: [{ currency: 'AUD', amount: '75' }] },
+      })
       const otherUser = await prisma.user.create({
         data: {
           email: `inventory-fixture-${randomUUID()}@example.invalid`,
@@ -6076,6 +6209,14 @@ describe.skipIf(!enabled)(
             '2026-10-02'
           )
         ).rejects.toMatchObject({ status: 404 })
+        await expect(
+          readRecordedPortfolioPeriod(
+            otherUser.id,
+            [f.accountId],
+            '2026-10-02',
+            '2026-10-04'
+          )
+        ).rejects.toMatchObject({ status: 404 })
       } finally {
         await prisma.user.delete({ where: { id: otherUser.id } })
       }
@@ -6086,6 +6227,7 @@ describe.skipIf(!enabled)(
       await expect(
         readHistoricalAccountInventory(f.userId, f.accountId, '2026-10-02')
       ).rejects.toMatchObject({ status: 409 })
+      await expect(period()).rejects.toMatchObject({ status: 409 })
     })
 
     it('retains valuation revisions and invalidates only affected historical days', async () => {

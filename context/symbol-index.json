@@ -3078,13 +3078,31 @@
     "startLine": 37
   },
   {
-    "endLine": 231,
+    "endLine": 233,
+    "file": "src/lib/recorded-capital-flows.ts",
+    "jsdoc": "Caller must provide an active transaction; locks remain held until it ends.",
+    "kind": "FunctionDeclaration",
+    "name": "readRecordedCapitalFlowsLocked",
+    "signature": "export async function readRecordedCapitalFlowsLocked( db: Parameters<typeof readLiveCashState>[0], userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
+    "startLine": 58
+  },
+  {
+    "endLine": 254,
     "file": "src/lib/recorded-capital-flows.ts",
     "jsdoc": "Internal end-of-day flows only; account audit heads must be revalidated after unlock.",
     "kind": "FunctionDeclaration",
     "name": "readRecordedCapitalFlows",
     "signature": "export async function readRecordedCapitalFlows( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
-    "startLine": 34
+    "startLine": 236
+  },
+  {
+    "endLine": 71,
+    "file": "src/lib/recorded-portfolio-period.ts",
+    "jsdoc": "Internal inventory and native-currency flows, not a valuation or return.",
+    "kind": "FunctionDeclaration",
+    "name": "readRecordedPortfolioPeriod",
+    "signature": "export async function readRecordedPortfolioPeriod( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
+    "startLine": 6
   },
   {
     "endLine": 16,

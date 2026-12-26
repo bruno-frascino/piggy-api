@@ -1381,6 +1381,7 @@
         "src/lib/historical-valuation-job.ts",
         "src/lib/historical-valuation-revisions.ts",
         "src/lib/recorded-capital-flows.ts",
+        "src/lib/recorded-portfolio-period.ts",
         "src/lib/draft-manual-trades.integration.test.ts",
         "src/lib/imports/service.integration.test.ts",
         "src/lib/opening-statements.integration.test.ts",
@@ -8126,6 +8127,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./recorded-portfolio-period.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-portfolio-period.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./stored-parcel-inventory.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/stored-parcel-inventory.ts",
@@ -8280,6 +8298,7 @@
         "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-valuation-revisions.ts",
         "src/lib/historical-account-valuation.ts",
+        "src/lib/recorded-portfolio-period.ts",
         "src/lib/historical-account-inventory.test.ts"
       ],
       "orphan": false,
@@ -8651,10 +8670,73 @@
       ],
       "dependents": [
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/recorded-portfolio-period.ts",
         "src/lib/recorded-capital-flows.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/recorded-capital-flows.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-inventory.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-inventory.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./prisma.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/prisma.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./recorded-capital-flows.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-capital-flows.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/recorded-portfolio-period.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/recorded-portfolio-period.ts",
       "valid": true
     },
     {
@@ -10702,6 +10784,31 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./recorded-portfolio-period.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-portfolio-period.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/recorded-portfolio-period.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./reinvestment-correction.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/reinvestment-correction.ts",
@@ -11336,8 +11443,8 @@
         }
       ]
     },
-    "totalCruised": 195,
-    "totalDependenciesCruised": 534,
+    "totalCruised": 197,
+    "totalDependenciesCruised": 539,
     "violations": [],
     "warn": 0
   }

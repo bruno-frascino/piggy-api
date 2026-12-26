@@ -195,6 +195,12 @@ not a claim that code, deployment or release gates have already passed.
       It accepts at most 20 accounts and 50,000 effective commands, requires a completed
       period inside each reviewed source boundary, and returns account audit heads that
       must be revalidated before using the snapshot after its locks are released.
+      An internal period reader now combines those flows with opening and closing
+      historical cash and holdings under the same ordered account locks and transaction.
+      It rejects mismatched account heads and propagates incomplete histories; the
+      resulting recorded-ledger snapshot is not a valuation, broker verification, or
+      return. Its heads still require revalidation after the transaction ends, and
+      end-of-day inventories do not provide intraday flow-boundary valuations.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
       flow-boundary data, unsupported events and incomplete accounts explicitly unavailable.
