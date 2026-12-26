@@ -456,7 +456,12 @@ export async function reconcileFixedFixtureValuationBatch(
     observations: {
       date: string
       accountId: string
-      status: 'MISSING' | 'STALE' | 'INCOMPLETE' | 'CURRENT_COMPLETE'
+      status:
+        | 'OUTSIDE_REVIEWED_SOURCE'
+        | 'MISSING'
+        | 'STALE'
+        | 'INCOMPLETE'
+        | 'CURRENT_COMPLETE'
     }[]
     failures: { date: string; accountId: string; error: string }[]
     continuation: FixtureScopeCursor | null
@@ -489,6 +494,8 @@ export async function reconcileFixedFixtureValuationBatch(
             throw new Error(
               'Historical valuation opening changed from the fixture scope'
             )
+          if (date > current.reviewedAsOfDate)
+            return 'OUTSIDE_REVIEWED_SOURCE' as const
           if (!current.valuation) return 'MISSING' as const
           const completeness = storedCompleteness(
             current.valuation.revision.result

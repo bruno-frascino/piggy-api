@@ -2061,7 +2061,7 @@
     "startLine": 382
   },
   {
-    "endLine": 519,
+    "endLine": 526,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "Rechecks each fixture task independently; observations do not form an atomic snapshot.",
     "kind": "FunctionDeclaration",
@@ -3159,13 +3159,22 @@
     "startLine": 219
   },
   {
-    "endLine": 69,
+    "endLine": 84,
     "file": "src/lib/recorded-fixture-portfolio-snapshot.ts",
     "jsdoc": "Internal caller-asserted fixture snapshot, not a verified valuation or return.",
     "kind": "FunctionDeclaration",
     "name": "readRecordedFixturePortfolioSnapshot",
     "signature": "export async function readRecordedFixturePortfolioSnapshot( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
-    "startLine": 6
+    "startLine": 66
+  },
+  {
+    "endLine": 113,
+    "file": "src/lib/recorded-fixture-portfolio-snapshot.ts",
+    "jsdoc": "Computes a fixture result while the snapshot's account locks are still held.",
+    "kind": "FunctionDeclaration",
+    "name": "calculateRecordedFixtureXirrSnapshot",
+    "signature": "export async function calculateRecordedFixtureXirrSnapshot( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string, options?: Parameters<typeof calculateRecordedFixtureXirr>[1] )",
+    "startLine": 87
   },
   {
     "endLine": 140,

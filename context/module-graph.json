@@ -8831,6 +8831,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./recorded-fixture-xirr.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/recorded-fixture-xirr.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./recorded-portfolio-period.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/recorded-portfolio-period.ts",
@@ -9019,6 +9036,98 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./fixture-xirr.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/fixture-xirr.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-valuation.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/recorded-fixture-portfolio-snapshot.ts",
+        "src/lib/recorded-fixture-xirr.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/recorded-fixture-xirr.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./accounting-values.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/accounting-values.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [
+        "src/lib/recorded-fixture-xirr.ts",
+        "src/lib/fixture-xirr.test.ts",
+        "src/lib/portfolio-fixture-integration.test.ts"
+      ],
+      "orphan": false,
+      "source": "src/lib/fixture-xirr.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./historical-account-inventory.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/historical-account-inventory.ts",
@@ -9066,97 +9175,6 @@
       ],
       "orphan": false,
       "source": "src/lib/recorded-portfolio-period.ts",
-      "valid": true
-    },
-    {
-      "dependencies": [
-        {
-          "circular": false,
-          "coreModule": false,
-          "couldNotResolve": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "dynamic": false,
-          "exoticallyRequired": false,
-          "followable": true,
-          "matchesDoNotFollow": false,
-          "module": "./accounting-values.js",
-          "moduleSystem": "es6",
-          "resolved": "src/lib/accounting-values.ts",
-          "valid": true
-        },
-        {
-          "circular": false,
-          "coreModule": false,
-          "couldNotResolve": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "dynamic": false,
-          "exoticallyRequired": false,
-          "followable": true,
-          "matchesDoNotFollow": false,
-          "module": "./fixture-xirr.js",
-          "moduleSystem": "es6",
-          "resolved": "src/lib/fixture-xirr.ts",
-          "valid": true
-        },
-        {
-          "circular": false,
-          "coreModule": false,
-          "couldNotResolve": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "dynamic": false,
-          "exoticallyRequired": false,
-          "followable": true,
-          "matchesDoNotFollow": false,
-          "module": "./historical-account-valuation.js",
-          "moduleSystem": "es6",
-          "resolved": "src/lib/historical-account-valuation.ts",
-          "valid": true
-        }
-      ],
-      "dependents": [
-        "src/lib/draft-cash-ledger.integration.test.ts",
-        "src/lib/recorded-fixture-xirr.test.ts"
-      ],
-      "orphan": false,
-      "source": "src/lib/recorded-fixture-xirr.ts",
-      "valid": true
-    },
-    {
-      "dependencies": [
-        {
-          "circular": false,
-          "coreModule": false,
-          "couldNotResolve": false,
-          "dependencyTypes": [
-            "local",
-            "import"
-          ],
-          "dynamic": false,
-          "exoticallyRequired": false,
-          "followable": true,
-          "matchesDoNotFollow": false,
-          "module": "./accounting-values.js",
-          "moduleSystem": "es6",
-          "resolved": "src/lib/accounting-values.ts",
-          "valid": true
-        }
-      ],
-      "dependents": [
-        "src/lib/recorded-fixture-xirr.ts",
-        "src/lib/fixture-xirr.test.ts",
-        "src/lib/portfolio-fixture-integration.test.ts"
-      ],
-      "orphan": false,
-      "source": "src/lib/fixture-xirr.ts",
       "valid": true
     },
     {
@@ -11925,7 +11943,7 @@
       ]
     },
     "totalCruised": 205,
-    "totalDependenciesCruised": 562,
+    "totalDependenciesCruised": 563,
     "violations": [],
     "warn": 0
   }

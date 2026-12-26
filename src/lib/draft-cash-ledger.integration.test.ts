@@ -6589,8 +6589,10 @@ describe.skipIf(!enabled)(
     it('combines recorded flows and both fixture valuation boundaries under one account snapshot', async () => {
       const { ensureHistoricalValuationRevision } =
         await import('./historical-valuation-revisions.js')
-      const { readRecordedFixturePortfolioSnapshot } =
-        await import('./recorded-fixture-portfolio-snapshot.js')
+      const {
+        calculateRecordedFixtureXirrSnapshot,
+        readRecordedFixturePortfolioSnapshot,
+      } = await import('./recorded-fixture-portfolio-snapshot.js')
       const { calculateRecordedFixtureXirr } =
         await import('./recorded-fixture-xirr.js')
       const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
@@ -6650,6 +6652,23 @@ describe.skipIf(!enabled)(
         inputVerification: 'CALLER_ASSERTED',
         value: '0.000000000000',
       })
+      const calculated = await calculateRecordedFixtureXirrSnapshot(
+        first.userId,
+        [second.accountId, first.accountId],
+        '2026-10-01',
+        '2026-10-03'
+      )
+      expect(calculated).toMatchObject({
+        snapshot: {
+          valuationStatus: 'AVAILABLE',
+          inputVerification: 'CALLER_ASSERTED',
+        },
+        xirr: {
+          status: 'AVAILABLE',
+          inputVerification: 'CALLER_ASSERTED',
+          value: '0.000000000000',
+        },
+      })
       await postAccountCapitalFlow(
         first.userId,
         first.accountId,
@@ -6670,6 +6689,20 @@ describe.skipIf(!enabled)(
       expect(calculateRecordedFixtureXirr(stale)).toMatchObject({
         status: 'UNAVAILABLE',
         reason: 'BOUNDARY_VALUATION_UNAVAILABLE',
+      })
+      expect(
+        await calculateRecordedFixtureXirrSnapshot(
+          first.userId,
+          [second.accountId, first.accountId],
+          '2026-10-01',
+          '2026-10-03'
+        )
+      ).toMatchObject({
+        snapshot: { valuationStatus: 'UNAVAILABLE' },
+        xirr: {
+          status: 'UNAVAILABLE',
+          reason: 'BOUNDARY_VALUATION_UNAVAILABLE',
+        },
       })
     })
 
@@ -6743,10 +6776,13 @@ describe.skipIf(!enabled)(
       })
     })
 
-    it('holds selected account locks through the closing fixture valuation', async () => {
+    it('holds selected account locks through fixture return calculation', async () => {
       const revisions = await import('./historical-valuation-revisions.js')
-      const { readRecordedFixturePortfolioSnapshot } =
-        await import('./recorded-fixture-portfolio-snapshot.js')
+      const {
+        calculateRecordedFixtureXirrSnapshot,
+        readRecordedFixturePortfolioSnapshot,
+      } = await import('./recorded-fixture-portfolio-snapshot.js')
+      const fixtureXirr = await import('./recorded-fixture-xirr.js')
       const { postAccountCashTransfer } = await import('./draft-cash-ledger.js')
       const source = await fixture('100')
       const destination = await fixture('50')
@@ -6781,7 +6817,15 @@ describe.skipIf(!enabled)(
           }
           return value
         })
-      const pendingRead = readRecordedFixturePortfolioSnapshot(
+      let transferFinished = false
+      const originalCalculate = fixtureXirr.calculateRecordedFixtureXirr
+      const calculationSpy = vi
+        .spyOn(fixtureXirr, 'calculateRecordedFixtureXirr')
+        .mockImplementation((...args) => {
+          expect(transferFinished).toBe(false)
+          return originalCalculate(...args)
+        })
+      const pendingRead = calculateRecordedFixtureXirrSnapshot(
         source.userId,
         [destination.accountId, source.accountId],
         '2026-10-01',
@@ -6811,7 +6855,10 @@ describe.skipIf(!enabled)(
             fee: '1',
             sourceReference: `transfer-${randomUUID()}`,
           }
-        )
+        ).then((value) => {
+          transferFinished = true
+          return value
+        })
         let blocked = false
         for (let attempt = 0; attempt < 60 && !blocked; attempt++) {
           const rows = await prisma.$queryRaw<{ blocked: boolean }[]>`
@@ -6827,7 +6874,13 @@ describe.skipIf(!enabled)(
         }
         expect(blocked).toBe(true)
         releaseRead()
-        const [snapshot] = await Promise.all([pendingRead, pendingTransfer])
+        const [calculated] = await Promise.all([pendingRead, pendingTransfer])
+        expect(calculationSpy).toHaveBeenCalledOnce()
+        expect(calculated.xirr).toMatchObject({
+          status: 'AVAILABLE',
+          value: '0.000000000000',
+        })
+        const { snapshot } = calculated
         expect(snapshot).toMatchObject({
           valuationStatus: 'AVAILABLE',
           opening: { totalValueAud: '150' },
@@ -6856,6 +6909,7 @@ describe.skipIf(!enabled)(
       } finally {
         releaseRead()
         spy.mockRestore()
+        calculationSpy.mockRestore()
         await Promise.allSettled(
           pendingTransfer ? [pendingRead, pendingTransfer] : [pendingRead]
         )
@@ -6865,6 +6919,11 @@ describe.skipIf(!enabled)(
     it('rejects aggregation after a confirmed source observation boundary', async () => {
       const { readRecordedFixtureValuationAggregate } =
         await import('./recorded-fixture-valuation-aggregate.js')
+      const {
+        captureFixtureValuationScope,
+        reconcileFixedFixtureValuationBatch,
+        runFixedFixtureValuationBatch,
+      } = await import('./historical-valuation-job.js')
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date('2026-10-04T01:00:00Z'))
       let f: Awaited<ReturnType<typeof fixture>>
@@ -6884,6 +6943,31 @@ describe.skipIf(!enabled)(
         status: 409,
         message: /outside the reviewed account history/,
       })
+      const captured = await captureFixtureValuationScope(
+        '2026-10-05',
+        '2026-10-05'
+      )
+      const scope = {
+        ...captured,
+        accounts: captured.accounts.filter(
+          (account) => account.accountId === f.accountId
+        ),
+      }
+      expect(scope.accounts).toHaveLength(1)
+      expect(await runFixedFixtureValuationBatch({ scope })).toMatchObject({
+        created: 1,
+        incomplete: 0,
+        failures: [],
+      })
+      expect(
+        (await reconcileFixedFixtureValuationBatch({ scope })).observations
+      ).toEqual([
+        {
+          accountId: f.accountId,
+          date: '2026-10-05',
+          status: 'OUTSIDE_REVIEWED_SOURCE',
+        },
+      ])
     })
 
     it('holds every selected account lock until the valuation aggregate finishes', async () => {

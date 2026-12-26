@@ -171,7 +171,8 @@ not a claim that code, deployment or release gates have already passed.
       of population coverage: later eligible accounts require another capture, account
       sources can change, and cursors are not authorization or proof of sequential use.
       A separate fixture-only reconciliation pages the same retained worklist and reports
-      missing, stale, incomplete and current-complete revisions, or explicit read failures.
+      missing, stale, incomplete and current-complete revisions, dates outside a reviewed
+      source boundary, or explicit read failures.
       Each observation is checked independently under its account lock; it may become stale
       immediately afterward. Even a clean scan cannot establish simultaneous completeness,
       population coverage, authentic market data, or durable scheduling. Reconciliation
@@ -238,6 +239,10 @@ not a claim that code, deployment or release gates have already passed.
       outside the kernel's precision remain unavailable. This is a dated fixture convention,
       not intraday conversion; the caller must revalidate snapshot freshness and source
       evidence. It does not enable production returns or exact flow-boundary TWR.
+      An additional fixture-only path calculates XIRR inside the same transaction that
+      reads the account-locked snapshot, avoiding a post-read/pre-calculation mutation
+      window. Both the snapshot and result can still become stale after lock release;
+      the supplied observations remain unverified and no result is persisted or exposed.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
       flow-boundary data, unsupported events and incomplete accounts explicitly unavailable.

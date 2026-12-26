@@ -296,6 +296,7 @@ describe('fixed-scope fixture valuation batches', () => {
       return {
         inventory: { openingStatementId: 'opening-a' },
         openingDate,
+        reviewedAsOfDate: '2026-10-10',
         valuation,
       }
     }
@@ -376,6 +377,27 @@ describe('fixed-scope fixture valuation batches', () => {
       })
       expect(second.observations).toEqual([
         { accountId: 'a', date: '2026-10-03', status: 'CURRENT_COMPLETE' },
+      ])
+    })
+
+    it('does not classify a valuation beyond the reviewed source boundary as complete', async () => {
+      mocks.readLatest.mockResolvedValue({
+        ...latest({
+          status: 'CURRENT',
+          revision: { result: { completeness: 'COMPLETE' } },
+        }),
+        reviewedAsOfDate: '2026-10-01',
+      })
+      const result = await reconcileFixedFixtureValuationBatch({
+        scope: scope(),
+        limit: 1,
+      })
+      expect(result.observations).toEqual([
+        {
+          accountId: 'a',
+          date: '2026-10-02',
+          status: 'OUTSIDE_REVIEWED_SOURCE',
+        },
       ])
     })
 
