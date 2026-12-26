@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ValuationFxObservation } from './fx-rates.js'
+import type { HistoricalValuationInputs } from './historical-account-valuation.js'
 
 const enabled = process.env.RUN_ACCOUNTING_DB_TESTS === '1'
 let prisma: typeof import('./prisma.js').prisma
@@ -15,11 +16,12 @@ async function fixture(
   withIncomeHolding = false,
   extraCashBalances: { currency: string; amount: string }[] = [],
   withSecondIncomeHolding = false,
-  withKrakenHolding: 'AUD' | 'USD' | null = null
+  withKrakenHolding: 'AUD' | 'USD' | null = null,
+  accountId?: string
 ) {
   if (!userId) throw new Error('Missing isolated cash fixture')
   const account = await prisma.tradingAccount.create({
-    data: { userId, name: `Cash fixture ${randomUUID()}` },
+    data: { id: accountId, userId, name: `Cash fixture ${randomUUID()}` },
   })
   let transactionId: string | undefined
   let eventId: string | undefined
@@ -5715,6 +5717,85 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({ status: 409 })
     })
 
+    it('ensures one current scheduled revision across retries, source changes and backdated activity', async () => {
+      const { ensureHistoricalValuationRevision } =
+        await import('./historical-valuation-revisions.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const f = await liveAcquisitionFixture('10')
+      const initialInputs = { prices: [], fx: [] }
+      const changedInputs = {
+        prices: [],
+        fx: [
+          {
+            currency: 'USD',
+            source: 'RBA' as const,
+            sourceUrl: 'https://example.invalid/fixture',
+            observationDate: '2026-10-02',
+            retrievedAt: '2026-10-02T06:00:00Z',
+            foreignUnitsPerAud: '0.5',
+            rateToAud: '2',
+            calendarVersion: 'fixture',
+          },
+        ],
+      }
+      const ensure = (inputs: HistoricalValuationInputs = initialInputs) =>
+        ensureHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          inputs
+        )
+      const [first, retry] = await Promise.all([ensure(), ensure()])
+      expect(first.revision.id).toBe(retry.revision.id)
+      expect([first.reused, retry.reused].sort()).toEqual([false, true])
+      expect(await ensure(changedInputs)).toMatchObject({
+        revision: { version: 2 },
+        reused: false,
+      })
+      await expect(
+        ensureHistoricalValuationRevision(
+          f.userId,
+          f.accountId,
+          '2026-10-03',
+          initialInputs,
+          { preserveSuppliedInputs: true }
+        )
+      ).rejects.toThrow('cannot replace supplied inputs')
+      expect(await ensure()).toMatchObject({
+        revision: { version: 3 },
+        reused: false,
+      })
+      await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-05', amount: '50' })
+      )
+      expect(await ensure()).toMatchObject({
+        revision: { version: 3 },
+        status: 'CURRENT',
+        reused: true,
+      })
+      await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({
+          effectiveDate: '2026-10-02',
+          sequence: 2,
+          amount: '25',
+        })
+      )
+      const [revised, revisedRetry] = await Promise.all([ensure(), ensure()])
+      expect(revised.revision.id).toBe(revisedRetry.revision.id)
+      expect(revised.revision).toMatchObject({
+        version: 4,
+        result: { totalValueAud: '1123' },
+      })
+      expect([revised.reused, revisedRetry.reused].sort()).toEqual([
+        false,
+        true,
+      ])
+    })
+
     it('invalidates valuations when a correction moves cash across the valuation date', async () => {
       const {
         saveHistoricalValuationRevision,
@@ -11392,6 +11473,100 @@ describe.skipIf(!enabled)(
       })
       expect(replayed.replay.funded).toBe(true)
     })
+    it('runs bounded daily valuations with pagination and failure recovery', async () => {
+      const { runHistoricalValuationJob } =
+        await import('./historical-valuation-job.js')
+      const prefix = `zz-valuation-job-${randomUUID()}-`
+      const first = await fixture(
+        '100',
+        false,
+        false,
+        true,
+        [],
+        false,
+        null,
+        `${prefix}a`
+      )
+      const second = await fixture(
+        '100',
+        false,
+        false,
+        false,
+        [],
+        false,
+        null,
+        `${prefix}b`
+      )
+      const demo = await fixture(
+        '100',
+        false,
+        false,
+        false,
+        [],
+        false,
+        null,
+        `${prefix}c`
+      )
+      for (const f of [first, second, demo])
+        await confirmCashLedger(f.accountId, f.statementId)
+      await prisma.tradingAccount.update({
+        where: { id: demo.accountId },
+        data: { isDemo: true },
+      })
+      const options = {
+        from: '2026-10-03',
+        to: '2026-10-03',
+        afterAccountId: prefix,
+        limit: 1,
+      }
+      const initial = await runHistoricalValuationJob(options)
+      expect(initial).toMatchObject({
+        attempted: 1,
+        created: 1,
+        incomplete: 1,
+        failures: [],
+        continuation: { date: '2026-10-03', afterAccountId: first.accountId },
+      })
+      expect(
+        await runHistoricalValuationJob({
+          ...options,
+          afterAccountId: first.accountId,
+        })
+      ).toMatchObject({
+        attempted: 1,
+        created: 1,
+        incomplete: 0,
+        failures: [],
+        continuation: null,
+      })
+      expect(
+        await prisma.accountValuationRevision.count({
+          where: { accountId: demo.accountId },
+        })
+      ).toBe(0)
+      const ledger = await prisma.accountCashLedger.findUniqueOrThrow({
+        where: { accountId: first.accountId },
+      })
+      await prisma.accountCashLedger.update({
+        where: { accountId: first.accountId },
+        data: { acceptedSourceFingerprint: 'invalid' },
+      })
+      const failed = await runHistoricalValuationJob(options)
+      expect(failed.failures).toEqual([
+        expect.objectContaining({ accountId: first.accountId }),
+      ])
+      await prisma.accountCashLedger.update({
+        where: { accountId: first.accountId },
+        data: { acceptedSourceFingerprint: ledger.acceptedSourceFingerprint },
+      })
+      expect(await runHistoricalValuationJob(options)).toMatchObject({
+        attempted: 1,
+        reused: 1,
+        incomplete: 1,
+        failures: [],
+      })
+    })
+
     it('serializes competing live spending and rolls back an unaffordable BUY', async () => {
       const { postAccountTrade } = await import('./draft-cash-ledger.js')
       const f = await fixture('100')

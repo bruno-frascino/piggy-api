@@ -1971,7 +1971,16 @@
     "startLine": 244
   },
   {
-    "endLine": 251,
+    "endLine": 159,
+    "file": "src/lib/historical-valuation-job.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "runHistoricalValuationJob",
+    "signature": "export async function runHistoricalValuationJob(options: ValuationJobOptions)",
+    "startLine": 52
+  },
+  {
+    "endLine": 198,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
@@ -1980,13 +1989,22 @@
     "startLine": 175
   },
   {
-    "endLine": 279,
+    "endLine": 215,
+    "file": "src/lib/historical-valuation-revisions.ts",
+    "jsdoc": "",
+    "kind": "FunctionDeclaration",
+    "name": "ensureHistoricalValuationRevision",
+    "signature": "export async function ensureHistoricalValuationRevision( userId: string, accountId: string, date: string, inputs: HistoricalValuationInputs, options?:",
+    "startLine": 200
+  },
+  {
+    "endLine": 330,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLatestHistoricalValuationRevision",
     "signature": "export async function readLatestHistoricalValuationRevision( userId: string, accountId: string, date: string )",
-    "startLine": 253
+    "startLine": 304
   },
   {
     "endLine": 18,

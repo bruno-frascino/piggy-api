@@ -188,6 +188,40 @@ export async function saveHistoricalValuationRevision(
       name: 'Validation Error',
       status: 400,
     })
+  return writeHistoricalValuationRevision(
+    userId,
+    accountId,
+    date,
+    inputs,
+    idempotencyKey
+  )
+}
+
+export async function ensureHistoricalValuationRevision(
+  userId: string,
+  accountId: string,
+  date: string,
+  inputs: HistoricalValuationInputs,
+  options?: { preserveSuppliedInputs: boolean }
+) {
+  return writeHistoricalValuationRevision(
+    userId,
+    accountId,
+    date,
+    inputs,
+    undefined,
+    options
+  )
+}
+
+async function writeHistoricalValuationRevision(
+  userId: string,
+  accountId: string,
+  date: string,
+  inputs: HistoricalValuationInputs,
+  explicitKey?: string,
+  options?: { preserveSuppliedInputs: boolean }
+) {
   const requestedHash = requestHash(date, inputs)
   return prisma.$transaction(
     async (db) => {
@@ -203,6 +237,29 @@ export async function saveHistoricalValuationRevision(
         where: { accountId, valuationDate },
         orderBy: { version: 'desc' },
       })
+      if (
+        options?.preserveSuppliedInputs &&
+        inputs.prices.length === 0 &&
+        inputs.fx.length === 0 &&
+        latest &&
+        latest.requestHash !== requestedHash
+      )
+        conflict('An unavailable-source job cannot replace supplied inputs')
+      const currentInventoryHash = inventoryHash(snapshot.inventory)
+      const matchesCurrent =
+        latest &&
+        latest.requestHash === requestedHash &&
+        latest.inventoryHash === currentInventoryHash &&
+        revisionStatus(latest, latest, snapshot) === 'CURRENT'
+      if (!explicitKey && matchesCurrent)
+        return { revision: latest, status: 'CURRENT' as const, reused: true }
+      const idempotencyKey =
+        explicitKey ??
+        `scheduled:${hash({
+          date,
+          requestHash: requestedHash,
+          version: (latest?.version ?? 0) + 1,
+        })}`
       const prior = await db.accountValuationRevision.findUnique({
         where: { accountId_idempotencyKey: { accountId, idempotencyKey } },
       })
@@ -215,13 +272,7 @@ export async function saveHistoricalValuationRevision(
           reused: true,
         }
       }
-      const currentInventoryHash = inventoryHash(snapshot.inventory)
-      if (
-        latest &&
-        latest.requestHash === requestedHash &&
-        latest.inventoryHash === currentInventoryHash &&
-        revisionStatus(latest, latest, snapshot) === 'CURRENT'
-      )
+      if (matchesCurrent)
         conflict(
           'This current valuation already exists; retry its original key'
         )

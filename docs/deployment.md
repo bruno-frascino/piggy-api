@@ -44,6 +44,29 @@ procedure is delivered merely by this documentation.
 
 ### Scheduled jobs
 
+- **Historical valuation foundation — fixture-only.** The standalone command is disabled
+  unless `RUN_HISTORICAL_VALUATION_JOB=1` and `NODE_ENV=test`. It also requires a localhost
+  PostgreSQL URL whose database name contains `test` or `fixture` as a separate `_`- or
+  `-`-delimited word, and checks the connected database name. These checks do not prove a
+  database is disposable; the operator must still select an isolated fixture database.
+  URL query parameters other than `schema=public` are rejected. The command supplies no historical
+  prices or FX observations and does not authenticate any source. Do not install a
+  production cron or use its results for returns until source verification, monitoring and
+  the [valuation release gates](./portfolio-foundation-plan.md) are complete.
+
+  For an isolated fixture database, after building, run
+  `NODE_ENV=test RUN_HISTORICAL_VALUATION_JOB=1 node dist/scripts/historical-valuations.js`. It defaults
+  to the last completed Sydney calendar day. `HISTORICAL_VALUATION_FROM` and
+  `HISTORICAL_VALUATION_TO` select an inclusive range of at most 31 completed days;
+  `HISTORICAL_VALUATION_LIMIT` limits work to 1–1,000 account/day attempts (default 1,000).
+  Output is JSON with attempted, created, reused, incomplete, failures and continuation.
+  Failures and a non-null continuation produce a non-zero exit. Rerun the same range and
+  cursor after failures; only after failures are resolved, resume with the returned
+  `date` as `HISTORICAL_VALUATION_FROM` and `afterAccountId`, when present, as
+  `HISTORICAL_VALUATION_AFTER`. Keep the original `TO`. The scan is not a snapshot:
+  repeat the original range after account eligibility changes. A successful run does not
+  mean observations were verified or every valuation is complete.
+
 - **Account purge** — deleting a user account only sets `deletedAt`/`purgeAfter`; the row and
   all its data survive until `yarn db:purge-deleted-users` runs after the 30-day grace period.
   This must be scheduled on the VPS or deleted accounts are never actually erased, which

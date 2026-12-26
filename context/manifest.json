@@ -10,11 +10,11 @@
     },
     "module-graph.json": {
       "path": "context/module-graph.json",
-      "sha256": "5db500f8d06c705a2c8b9be7a2e586b4634b4bb901bfd2314865c59a8b6b9635"
+      "sha256": "d5c827da18013143292dd26cbc3fe189acb71c48271bfebf3364d4ed5948afd1"
     },
     "module-graph.md": {
       "path": "context/module-graph.md",
-      "sha256": "64eb35e3f3d2c8ad44dad8c147db7db931cbf45a0a58d8cfda1fa34500057ea7"
+      "sha256": "510f2577a20591eb95329f6335ab39925905aac01838b6afda36769a9c8611b3"
     },
     "openapi.json": {
       "path": "context/openapi.json",
@@ -22,13 +22,13 @@
     },
     "symbol-index.json": {
       "path": "context/symbol-index.json",
-      "sha256": "27daf284c448fd59085536de58113587ba502eb434f3ef5a87706ab80e529f6c"
+      "sha256": "d8dc68dbfa998cefa509e083e3a1f8a765bf5cb8559395b520b2d81bbc74344c"
     },
     "unused.json": {
       "path": "context/unused.json",
-      "sha256": "349b6c747a4911b5d0d1784121b0af73139b6ec6f7df153f1c6af326401c6a57"
+      "sha256": "ef1ea6ad3a0457d6287bd87a3dad66c550dac0cd2179af23df5346b86dec5940"
     }
   },
-  "generatedAt": "2026-12-25T23:19:13.264Z",
+  "generatedAt": "2026-12-26T01:17:39.880Z",
   "generatorVersion": 1
 }

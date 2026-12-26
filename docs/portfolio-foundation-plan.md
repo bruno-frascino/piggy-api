@@ -148,11 +148,18 @@ not a claim that code, deployment or release gates have already passed.
       retries and concurrent posting/revisions. Existing split/cash-completeness gates
       remain in force; split-history and broader writer coverage belong to 4E. Nothing
       is exposed through an API or scheduled.
-- [ ] **4C. Scheduled daily execution.** After 4A-4B, add a bounded, retry-safe daily
+- [ ] **4C. Scheduled daily execution (in progress).** After 4A-4B, add a bounded, retry-safe daily
       job/backfill with observable failures and documented production scheduling. Run it
       independently of page visits. A missing source must remain explicitly incomplete;
       job success is not proof that a valuation is complete. Test duplicate runs, failure,
-      recovery and source changes.
+      recovery and source changes. The internal revision service now has an account-locked
+      ensure operation: simultaneous identical requests reuse the current revision, while
+      changed observations or relevant account history produce a new one. A fixture-only
+      runner now processes bounded completed-day ranges, reports failures and continuation
+      cursors, and supplies no price or FX observations. It will not replace previously
+      supplied observations with its empty inputs. It is not a production scheduler or
+      verified historical-price source; release, source integration and operational
+      monitoring remain outstanding.
 - [ ] **4D. Account and selected-account presentation.** After the applicable 4A-4C
       contracts are available, expose eligible revisions and provenance, with incomplete,
       stale, privacy and offline states. Aggregate only the explicitly selected eligible
@@ -914,6 +921,21 @@ passed, including five revision scenarios covering historical funding correction
 date directions, reversal, trade correction, unaffected dates, concurrent retries and
 funding, ownership, retained results and injected write failure. Focused historical
 inventory/valuation tests and the backend build and scoped lint also passed.
+
+The 4C work in progress adds a fixture-only standalone runner for completed Sydney days and backfills
+of at most 31 days, with at most 1,000 account/day attempts per invocation. It scans
+confirmed active real ledgers, excludes demo and deleted accounts, reports per-account
+failures, and provides a continuation cursor when its bound is reached. It does not call
+any market-data provider: missing observations remain incomplete, and `CALLER_ASSERTED`
+is not verification. The empty-input runner refuses to replace a revision containing
+supplied observations. The command requires explicit enablement, `NODE_ENV=test` and a
+local test-named database with a matching connected database name; this is a safety check,
+not proof that the database is disposable. No production cron has been
+installed or approved. Pagination is over a changing account set, not a durable snapshot:
+repeat the original range after failures or concurrent eligibility changes, and do not
+advance a cursor while failures remain. Production scheduling and reliable monitoring
+require a separate release gate. The full isolated cash-ledger suite passed (160 tests),
+alongside 41 focused inventory, valuation and job tests, a backend build and scoped lint.
 
 ### 5. Ship proper investment returns and rebuild risk metrics
 

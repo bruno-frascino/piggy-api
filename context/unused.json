@@ -6,23 +6,23 @@
       "dependencies": [
         {
           "col": 6,
-          "line": 49,
+          "line": 50,
           "name": "pg",
-          "pos": 1509
+          "pos": 1593
         }
       ],
       "devDependencies": [
         {
           "col": 6,
-          "line": 57,
+          "line": 58,
           "name": "@types/bcryptjs",
-          "pos": 1710
+          "pos": 1794
         },
         {
           "col": 6,
-          "line": 64,
+          "line": 65,
           "name": "@types/pg",
-          "pos": 1937
+          "pos": 2021
         }
       ],
       "duplicates": [],

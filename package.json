@@ -13,6 +13,7 @@
     "db:seed": "prisma db seed",
     "db:wipe": "tsx scripts/wipe-database.ts",
     "db:purge-deleted-users": "tsx src/scripts/purge-deleted-users.ts",
+    "accounting:historical-valuations": "tsx src/scripts/historical-valuations.ts",
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage --run",
