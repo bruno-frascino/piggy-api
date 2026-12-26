@@ -66,12 +66,7 @@ function fixtureRevision(
   }
 }
 
-/** Internal aggregation of caller-asserted fixture inputs, not verified market valuations. */
-export async function readRecordedFixtureValuationAggregate(
-  userId: string,
-  selectedAccountIds: string[],
-  date: string
-) {
+function validateSelection(selectedAccountIds: string[], date: string) {
   if (
     !isRecordedAccountScope(selectedAccountIds) ||
     !isAccountingDate(date) ||
@@ -83,59 +78,82 @@ export async function readRecordedFixtureValuationAggregate(
       ),
       { name: 'Validation Error', status: 400 }
     )
-  const accountIds = [...selectedAccountIds].sort()
+  return [...selectedAccountIds].sort()
+}
+
+/** Caller must provide an active transaction; locks remain held until it ends. */
+export async function readRecordedFixtureValuationAggregateLocked(
+  db: Parameters<typeof readLatestHistoricalValuationRevisionLocked>[0],
+  userId: string,
+  selectedAccountIds: string[],
+  date: string
+) {
+  const accountIds = validateSelection(selectedAccountIds, date)
+  for (const accountId of accountIds)
+    await lockOwnedTradingAccount(db, userId, accountId)
+  const valuations: FixtureValuation[] = []
+  const accounts: Array<{
+    accountId: string
+    openingStatementId: string
+    sourceFingerprint: string
+    auditNumber: number
+  }> = []
+  for (const accountId of accountIds) {
+    const { inventory, reviewedAsOfDate, valuation } =
+      await readLatestHistoricalValuationRevisionLocked(
+        db,
+        userId,
+        accountId,
+        date
+      )
+    if (
+      inventory.accountId !== accountId ||
+      inventory.date !== date ||
+      inventory.boundary !== 'END_OF_DAY' ||
+      inventory.timezone !== 'Australia/Sydney'
+    )
+      throw Object.assign(
+        new Error('Recorded valuation has an inconsistent account head'),
+        { name: 'Accounting Conflict', status: 409 }
+      )
+    if (date > reviewedAsOfDate)
+      throw Object.assign(
+        new Error('Valuation date is outside the reviewed account history'),
+        { name: 'Accounting Conflict', status: 409 }
+      )
+    accounts.push({
+      accountId,
+      openingStatementId: inventory.openingStatementId,
+      sourceFingerprint: inventory.sourceFingerprint,
+      auditNumber: inventory.auditNumber,
+    })
+    if (valuation) valuations.push(fixtureRevision(accountId, date, valuation))
+  }
+  return {
+    ...aggregateFixtureValuations({
+      date,
+      selectedAccountIds: accountIds,
+      valuations,
+    }),
+    accounts,
+  }
+}
+
+/** Internal aggregation of caller-asserted fixture inputs, not verified market valuations. */
+export async function readRecordedFixtureValuationAggregate(
+  userId: string,
+  selectedAccountIds: string[],
+  date: string
+) {
+  validateSelection(selectedAccountIds, date)
   return prisma.$transaction(
-    async (db) => {
-      for (const accountId of accountIds)
-        await lockOwnedTradingAccount(db, userId, accountId)
-      const valuations: FixtureValuation[] = []
-      const accounts: Array<{
-        accountId: string
-        openingStatementId: string
-        sourceFingerprint: string
-        auditNumber: number
-      }> = []
-      for (const accountId of accountIds) {
-        const { inventory, reviewedAsOfDate, valuation } =
-          await readLatestHistoricalValuationRevisionLocked(
-            db,
-            userId,
-            accountId,
-            date
-          )
-        if (
-          inventory.accountId !== accountId ||
-          inventory.date !== date ||
-          inventory.boundary !== 'END_OF_DAY' ||
-          inventory.timezone !== 'Australia/Sydney'
-        )
-          throw Object.assign(
-            new Error('Recorded valuation has an inconsistent account head'),
-            { name: 'Accounting Conflict', status: 409 }
-          )
-        if (date > reviewedAsOfDate)
-          throw Object.assign(
-            new Error('Valuation date is outside the reviewed account history'),
-            { name: 'Accounting Conflict', status: 409 }
-          )
-        accounts.push({
-          accountId,
-          openingStatementId: inventory.openingStatementId,
-          sourceFingerprint: inventory.sourceFingerprint,
-          auditNumber: inventory.auditNumber,
-        })
-        if (valuation)
-          valuations.push(fixtureRevision(accountId, date, valuation))
-      }
-      return {
-        ...aggregateFixtureValuations({
-          date,
-          selectedAccountIds: accountIds,
-          valuations,
-        }),
-        accounts,
-      }
-    },
+    (db) =>
+      readRecordedFixtureValuationAggregateLocked(
+        db,
+        userId,
+        selectedAccountIds,
+        date
+      ),
     { isolationLevel: 'ReadCommitted', timeout: 20000, maxWait: 5000 }
   )
 }

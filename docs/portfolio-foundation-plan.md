@@ -210,6 +210,11 @@ not a claim that code, deployment or release gates have already passed.
       resulting recorded-ledger snapshot is not a valuation, broker verification, or
       return. Its heads still require revalidation after the transaction ends, and
       end-of-day inventories do not provide intraday flow-boundary valuations.
+      An internal fixture snapshot now combines that period with opening and closing
+      recorded fixture valuation aggregates under the same ordered account locks. It
+      checks matching account heads and reports unavailable boundary valuations without
+      calculating a return. Recorded flows remain in their native currencies, valuations
+      are caller-asserted, and the snapshot can become stale after the locks are released.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
       flow-boundary data, unsupported events and incomplete accounts explicitly unavailable.

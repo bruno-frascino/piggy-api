@@ -6586,6 +6586,200 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({ status: 409 })
     })
 
+    it('combines recorded flows and both fixture valuation boundaries under one account snapshot', async () => {
+      const { ensureHistoricalValuationRevision } =
+        await import('./historical-valuation-revisions.js')
+      const { readRecordedFixturePortfolioSnapshot } =
+        await import('./recorded-fixture-portfolio-snapshot.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const first = await fixture('100')
+      const second = await fixture('50')
+      await confirmCashLedger(first.accountId, first.statementId)
+      await confirmCashLedger(second.accountId, second.statementId)
+      const read = () =>
+        readRecordedFixturePortfolioSnapshot(
+          first.userId,
+          [second.accountId, first.accountId],
+          '2026-10-01',
+          '2026-10-03'
+        )
+      const ensure = (accountId: string, date: string) =>
+        ensureHistoricalValuationRevision(first.userId, accountId, date, {
+          prices: [],
+          fx: [],
+        })
+      for (const accountId of [first.accountId, second.accountId])
+        await ensure(accountId, '2026-10-01')
+      expect(await read()).toMatchObject({
+        valuationStatus: 'UNAVAILABLE',
+        opening: { status: 'AVAILABLE', totalValueAud: '150' },
+        closing: { status: 'UNAVAILABLE' },
+      })
+      await postAccountCapitalFlow(
+        first.userId,
+        first.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-03', amount: '10' })
+      )
+      for (const accountId of [first.accountId, second.accountId])
+        await ensure(accountId, '2026-10-03')
+      const snapshot = await read()
+      expect(snapshot).toMatchObject({
+        valuationStatus: 'AVAILABLE',
+        inputVerification: 'CALLER_ASSERTED',
+        opening: { totalValueAud: '150' },
+        closing: { totalValueAud: '160' },
+        period: {
+          flows: {
+            events: [
+              {
+                accountId: first.accountId,
+                effectiveDate: '2026-10-03',
+                currency: 'AUD',
+                amount: '10',
+              },
+            ],
+          },
+        },
+      })
+      expect(snapshot.opening.accounts).toEqual(snapshot.period.flows.accounts)
+      expect(snapshot.closing.accounts).toEqual(snapshot.period.flows.accounts)
+      await postAccountCapitalFlow(
+        first.userId,
+        first.accountId,
+        liveCapitalFlowInput({
+          effectiveDate: '2026-10-02',
+          sequence: 2,
+          amount: '5',
+        })
+      )
+      expect(await read()).toMatchObject({
+        valuationStatus: 'UNAVAILABLE',
+        closing: {
+          status: 'UNAVAILABLE',
+          issues: [{ accountId: first.accountId, reason: 'STALE_REVISION' }],
+        },
+      })
+    })
+
+    it('holds selected account locks through the closing fixture valuation', async () => {
+      const revisions = await import('./historical-valuation-revisions.js')
+      const { readRecordedFixturePortfolioSnapshot } =
+        await import('./recorded-fixture-portfolio-snapshot.js')
+      const { postAccountCashTransfer } = await import('./draft-cash-ledger.js')
+      const source = await fixture('100')
+      const destination = await fixture('50')
+      await confirmCashLedger(source.accountId, source.statementId)
+      await confirmCashLedger(destination.accountId, destination.statementId)
+      for (const date of ['2026-10-01', '2026-10-03'])
+        for (const accountId of [source.accountId, destination.accountId])
+          await revisions.ensureHistoricalValuationRevision(
+            source.userId,
+            accountId,
+            date,
+            { prices: [], fx: [] }
+          )
+      let pauseRead: () => void = () => {}
+      let releaseRead: () => void = () => {}
+      const paused = new Promise<void>((resolve) => {
+        pauseRead = resolve
+      })
+      const release = new Promise<void>((resolve) => {
+        releaseRead = resolve
+      })
+      const originalRead = revisions.readLatestHistoricalValuationRevisionLocked
+      let pausedOnce = false
+      const spy = vi
+        .spyOn(revisions, 'readLatestHistoricalValuationRevisionLocked')
+        .mockImplementation(async (...args) => {
+          const value = await originalRead(...args)
+          if (!pausedOnce && args[3] === '2026-10-03') {
+            pausedOnce = true
+            pauseRead()
+            await release
+          }
+          return value
+        })
+      const pendingRead = readRecordedFixturePortfolioSnapshot(
+        source.userId,
+        [destination.accountId, source.accountId],
+        '2026-10-01',
+        '2026-10-03'
+      )
+      let pendingTransfer:
+        | ReturnType<typeof postAccountCashTransfer>
+        | undefined
+      try {
+        await Promise.race([
+          paused,
+          pendingRead.then(() => {
+            throw new Error('Snapshot finished before the test barrier')
+          }),
+        ])
+        pendingTransfer = postAccountCashTransfer(
+          source.userId,
+          source.accountId,
+          {
+            toAccountId: destination.accountId,
+            idempotencyKey: randomUUID(),
+            effectiveDate: '2026-10-02',
+            sourceSequence: 1,
+            destinationSequence: 1,
+            currency: 'AUD',
+            amount: '40',
+            fee: '1',
+            sourceReference: `transfer-${randomUUID()}`,
+          }
+        )
+        let blocked = false
+        for (let attempt = 0; attempt < 60 && !blocked; attempt++) {
+          const rows = await prisma.$queryRaw<{ blocked: boolean }[]>`
+            SELECT EXISTS (
+              SELECT 1 FROM pg_stat_activity
+              WHERE usename = current_user AND datname = current_database()
+                AND cardinality(pg_blocking_pids(pid)) > 0
+                AND query LIKE '%trading_accounts%'
+            ) AS blocked
+          `
+          blocked = rows[0]?.blocked === true
+          if (!blocked) await new Promise((resolve) => setTimeout(resolve, 50))
+        }
+        expect(blocked).toBe(true)
+        releaseRead()
+        const [snapshot] = await Promise.all([pendingRead, pendingTransfer])
+        expect(snapshot).toMatchObject({
+          valuationStatus: 'AVAILABLE',
+          opening: { totalValueAud: '150' },
+          closing: { totalValueAud: '150' },
+          period: {
+            flows: { accounts: [{ auditNumber: 0 }, { auditNumber: 0 }] },
+          },
+        })
+        expect(snapshot.closing.accounts).toEqual(
+          snapshot.period.flows.accounts
+        )
+        const after = await readRecordedFixturePortfolioSnapshot(
+          source.userId,
+          [destination.accountId, source.accountId],
+          '2026-10-01',
+          '2026-10-03'
+        )
+        expect(after).toMatchObject({
+          valuationStatus: 'UNAVAILABLE',
+          opening: { status: 'AVAILABLE', totalValueAud: '150' },
+          closing: { status: 'UNAVAILABLE' },
+          period: {
+            flows: { accounts: [{ auditNumber: 1 }, { auditNumber: 1 }] },
+          },
+        })
+      } finally {
+        releaseRead()
+        spy.mockRestore()
+        await Promise.allSettled(
+          pendingTransfer ? [pendingRead, pendingTransfer] : [pendingRead]
+        )
+      }
+    }, 15000)
+
     it('rejects aggregation after a confirmed source observation boundary', async () => {
       const { readRecordedFixtureValuationAggregate } =
         await import('./recorded-fixture-valuation-aggregate.js')

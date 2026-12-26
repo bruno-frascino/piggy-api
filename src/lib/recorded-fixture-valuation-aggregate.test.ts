@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   lock: vi.fn(),
   read: vi.fn(),
+  transaction: vi.fn(),
   inTransaction: false,
 }))
 
 vi.mock('./prisma.js', () => ({
   prisma: {
     $transaction: async (callback: (db: unknown) => unknown) => {
+      mocks.transaction()
       mocks.inTransaction = true
       try {
         return await callback({})
@@ -178,6 +180,7 @@ describe('recorded fixture valuation aggregation', () => {
       ).rejects.toMatchObject({ status: 400 })
     }
     expect(mocks.lock).not.toHaveBeenCalled()
+    expect(mocks.transaction).not.toHaveBeenCalled()
   })
 
   it('propagates ownership and source failures without a partial result', async () => {

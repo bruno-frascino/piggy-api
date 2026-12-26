@@ -3114,22 +3114,49 @@
     "startLine": 219
   },
   {
-    "endLine": 141,
+    "endLine": 69,
+    "file": "src/lib/recorded-fixture-portfolio-snapshot.ts",
+    "jsdoc": "Internal caller-asserted fixture snapshot, not a verified valuation or return.",
+    "kind": "FunctionDeclaration",
+    "name": "readRecordedFixturePortfolioSnapshot",
+    "signature": "export async function readRecordedFixturePortfolioSnapshot( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
+    "startLine": 6
+  },
+  {
+    "endLine": 140,
+    "file": "src/lib/recorded-fixture-valuation-aggregate.ts",
+    "jsdoc": "Caller must provide an active transaction; locks remain held until it ends.",
+    "kind": "FunctionDeclaration",
+    "name": "readRecordedFixtureValuationAggregateLocked",
+    "signature": "export async function readRecordedFixtureValuationAggregateLocked( db: Parameters<typeof readLatestHistoricalValuationRevisionLocked>[0], userId: string, selectedAccountIds: string[], date: string )",
+    "startLine": 85
+  },
+  {
+    "endLine": 159,
     "file": "src/lib/recorded-fixture-valuation-aggregate.ts",
     "jsdoc": "Internal aggregation of caller-asserted fixture inputs, not verified market valuations.",
     "kind": "FunctionDeclaration",
     "name": "readRecordedFixtureValuationAggregate",
     "signature": "export async function readRecordedFixtureValuationAggregate( userId: string, selectedAccountIds: string[], date: string )",
-    "startLine": 70
+    "startLine": 143
   },
   {
-    "endLine": 71,
+    "endLine": 65,
+    "file": "src/lib/recorded-portfolio-period.ts",
+    "jsdoc": "Caller must provide an active transaction; locks remain held until it ends.",
+    "kind": "FunctionDeclaration",
+    "name": "readRecordedPortfolioPeriodLocked",
+    "signature": "export async function readRecordedPortfolioPeriodLocked( db: Parameters<typeof readRecordedCapitalFlowsLocked>[0], userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
+    "startLine": 6
+  },
+  {
+    "endLine": 85,
     "file": "src/lib/recorded-portfolio-period.ts",
     "jsdoc": "Internal inventory and native-currency flows, not a valuation or return.",
     "kind": "FunctionDeclaration",
     "name": "readRecordedPortfolioPeriod",
     "signature": "export async function readRecordedPortfolioPeriod( userId: string, selectedAccountIds: string[], fromDate: string, toDate: string )",
-    "startLine": 6
+    "startLine": 68
   },
   {
     "endLine": 16,
