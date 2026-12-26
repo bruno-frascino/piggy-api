@@ -202,7 +202,10 @@ export async function ensureHistoricalValuationRevision(
   accountId: string,
   date: string,
   inputs: HistoricalValuationInputs,
-  options?: { preserveSuppliedInputs: boolean }
+  options?: {
+    preserveSuppliedInputs: boolean
+    expectedOpening?: { id: string; date: string }
+  }
 ) {
   return writeHistoricalValuationRevision(
     userId,
@@ -220,7 +223,10 @@ async function writeHistoricalValuationRevision(
   date: string,
   inputs: HistoricalValuationInputs,
   explicitKey?: string,
-  options?: { preserveSuppliedInputs: boolean }
+  options?: {
+    preserveSuppliedInputs: boolean
+    expectedOpening?: { id: string; date: string }
+  }
 ) {
   const requestedHash = requestHash(date, inputs)
   return prisma.$transaction(
@@ -231,6 +237,12 @@ async function writeHistoricalValuationRevision(
         accountId,
         date
       )
+      if (
+        options?.expectedOpening &&
+        (snapshot.inventory.openingStatementId !== options.expectedOpening.id ||
+          snapshot.state.openingDate !== options.expectedOpening.date)
+      )
+        conflict('Historical valuation opening changed from the fixture scope')
       impacts(snapshot)
       const valuationDate = new Date(`${date}T00:00:00.000Z`)
       const latest = await db.accountValuationRevision.findFirst({

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { sydneyCalendarDate } from './accounting-preview.js'
 import { isAccountingDate } from './accounting-values.js'
 import type { HistoricalValuationInputs } from './historical-account-valuation.js'
@@ -7,6 +8,7 @@ import { prisma } from './prisma.js'
 const DAY_MS = 86_400_000
 const MAX_DAYS = 31
 const MAX_ATTEMPTS = 1000
+const MAX_SCOPE_ACCOUNTS = 1000
 
 interface ValuationJobOptions {
   from: string
@@ -19,6 +21,36 @@ type FixtureObservationReader = (selection: {
   accountId: string
   date: string
 }) => HistoricalValuationInputs | Promise<HistoricalValuationInputs>
+
+interface FixtureScopeAccount {
+  accountId: string
+  userId: string
+  openingStatementId: string
+  openingDate: string
+}
+
+interface FixtureValuationScope {
+  methodology: 'fixture-fixed-valuation-scope-v1'
+  from: string
+  to: string
+  accounts: FixtureScopeAccount[]
+}
+
+interface FixtureScopeCursor {
+  scopeId: string
+  offset: number
+}
+
+function validRange(from: string, to: string) {
+  return (
+    isAccountingDate(from) &&
+    isAccountingDate(to) &&
+    from <= to &&
+    to < sydneyCalendarDate(new Date()) &&
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS <
+      MAX_DAYS
+  )
+}
 
 function nextDay(date: string) {
   return new Date(Date.parse(`${date}T00:00:00Z`) + DAY_MS)
@@ -55,6 +87,35 @@ async function assertFixtureDatabase() {
     )
 }
 
+async function evaluateFixtureValuation(
+  userId: string,
+  accountId: string,
+  date: string,
+  readFixtureObservations: FixtureObservationReader,
+  expectedOpening?: { id: string; date: string }
+) {
+  const inputs = await readFixtureObservations({ accountId, date })
+  const saved = await ensureHistoricalValuationRevision(
+    userId,
+    accountId,
+    date,
+    inputs,
+    {
+      preserveSuppliedInputs: true,
+      ...(expectedOpening ? { expectedOpening } : {}),
+    }
+  )
+  const value = saved.revision.result
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    (value.completeness !== 'COMPLETE' && value.completeness !== 'INCOMPLETE')
+  )
+    throw new Error('Stored valuation has invalid completeness')
+  return { reused: saved.reused, completeness: value.completeness }
+}
+
 export async function runHistoricalValuationJob(
   options: ValuationJobOptions,
   readFixtureObservations: FixtureObservationReader = () => ({
@@ -65,13 +126,7 @@ export async function runHistoricalValuationJob(
   const { from, to, afterAccountId } = options
   const limit = options.limit ?? MAX_ATTEMPTS
   if (
-    !isAccountingDate(from) ||
-    !isAccountingDate(to) ||
-    from > to ||
-    to >= sydneyCalendarDate(new Date()) ||
-    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
-      DAY_MS >=
-      MAX_DAYS ||
+    !validRange(from, to) ||
     !Number.isSafeInteger(limit) ||
     limit < 1 ||
     limit > MAX_ATTEMPTS ||
@@ -128,27 +183,13 @@ export async function runHistoricalValuationJob(
     for (const account of batch) {
       result.attempted++
       try {
-        const inputs = await readFixtureObservations({
-          accountId: account.id,
-          date,
-        })
-        const saved = await ensureHistoricalValuationRevision(
+        const saved = await evaluateFixtureValuation(
           account.userId,
           account.id,
           date,
-          inputs,
-          { preserveSuppliedInputs: true }
+          readFixtureObservations
         )
-        const value = saved.revision.result
-        if (
-          !value ||
-          typeof value !== 'object' ||
-          Array.isArray(value) ||
-          (value.completeness !== 'COMPLETE' &&
-            value.completeness !== 'INCOMPLETE')
-        )
-          throw new Error('Stored valuation has invalid completeness')
-        if (value.completeness === 'INCOMPLETE') result.incomplete++
+        if (saved.completeness === 'INCOMPLETE') result.incomplete++
         if (saved.reused) result.reused++
         else result.created++
       } catch (error: unknown) {
@@ -182,5 +223,196 @@ export async function runHistoricalValuationJob(
       limit,
     }
   }
+  return result
+}
+
+/** Captures a bounded fixture scope; this does not prove population completeness. */
+export async function captureFixtureValuationScope(from: string, to: string) {
+  if (!validRange(from, to))
+    throw new Error('Invalid historical valuation fixture scope range')
+  await assertFixtureDatabase()
+  const rows = await prisma.$transaction(
+    (db) =>
+      db.tradingAccount.findMany({
+        where: {
+          status: 'ACTIVE',
+          isDemo: false,
+          user: { deletedAt: null },
+          cashLedger: {
+            is: {
+              state: 'ACTIVE',
+              openingStatement: {
+                is: {
+                  state: 'CONFIRMED',
+                  openingDate: { lte: new Date(`${to}T00:00:00Z`) },
+                },
+              },
+            },
+          },
+        },
+        orderBy: { id: 'asc' },
+        take: MAX_SCOPE_ACCOUNTS + 1,
+        select: {
+          id: true,
+          userId: true,
+          cashLedger: {
+            select: {
+              openingStatement: { select: { id: true, openingDate: true } },
+            },
+          },
+        },
+      }),
+    { isolationLevel: 'RepeatableRead', timeout: 20000, maxWait: 5000 }
+  )
+  if (rows.length > MAX_SCOPE_ACCOUNTS)
+    throw new Error('Fixture valuation scope exceeds the account limit')
+  const accounts = rows.map((row) => {
+    if (!row.cashLedger)
+      throw new Error('Fixture valuation scope contains an invalid ledger')
+    return {
+      accountId: row.id,
+      userId: row.userId,
+      openingStatementId: row.cashLedger.openingStatement.id,
+      openingDate: row.cashLedger.openingStatement.openingDate
+        .toISOString()
+        .slice(0, 10),
+    }
+  })
+  accounts.sort((a, b) =>
+    a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0
+  )
+  return fixtureScope({
+    methodology: 'fixture-fixed-valuation-scope-v1' as const,
+    from,
+    to,
+    accounts,
+  })
+}
+
+function fixtureScope(scope: FixtureValuationScope) {
+  if (
+    scope.methodology !== 'fixture-fixed-valuation-scope-v1' ||
+    !validRange(scope.from, scope.to) ||
+    !Array.isArray(scope.accounts) ||
+    scope.accounts.length > MAX_SCOPE_ACCOUNTS
+  )
+    throw new Error('Invalid historical valuation fixture scope')
+  const accounts: FixtureScopeAccount[] = []
+  const openingIds = new Set<string>()
+  for (const account of scope.accounts) {
+    if (
+      [account.accountId, account.userId, account.openingStatementId].some(
+        (id) =>
+          typeof id !== 'string' ||
+          id.length === 0 ||
+          id.length > 200 ||
+          id.trim() !== id
+      ) ||
+      !isAccountingDate(account.openingDate) ||
+      account.openingDate > scope.to ||
+      (accounts.length > 0 &&
+        accounts[accounts.length - 1].accountId >= account.accountId) ||
+      openingIds.has(account.openingStatementId)
+    )
+      throw new Error('Invalid historical valuation fixture scope account')
+    openingIds.add(account.openingStatementId)
+    accounts.push({
+      accountId: account.accountId,
+      userId: account.userId,
+      openingStatementId: account.openingStatementId,
+      openingDate: account.openingDate,
+    })
+  }
+  return {
+    methodology: scope.methodology,
+    from: scope.from,
+    to: scope.to,
+    accounts,
+  }
+}
+
+/** Processes a caller-retained fixture scope; no live population coverage is implied. */
+export async function runFixedFixtureValuationBatch(
+  input: {
+    scope: FixtureValuationScope
+    cursor?: FixtureScopeCursor
+    limit?: number
+  },
+  readFixtureObservations: FixtureObservationReader = () => ({
+    prices: [],
+    fx: [],
+  })
+) {
+  const scope = fixtureScope(input.scope)
+  const scopeId = createHash('sha256')
+    .update(JSON.stringify(scope))
+    .digest('hex')
+  const limit = input.limit ?? MAX_ATTEMPTS
+  const offset = input.cursor === undefined ? 0 : input.cursor.offset
+  if (
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > MAX_ATTEMPTS ||
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    (input.cursor !== undefined && input.cursor.scopeId !== scopeId)
+  )
+    throw new Error('Invalid historical valuation fixture cursor or limit')
+  const tasks: Array<{ date: string; account: FixtureScopeAccount }> = []
+  for (let date = scope.from; date <= scope.to; date = nextDay(date))
+    for (const account of scope.accounts)
+      if (account.openingDate <= date) tasks.push({ date, account })
+  if (offset > tasks.length)
+    throw new Error('Invalid historical valuation fixture cursor or limit')
+  await assertFixtureDatabase()
+  const result: {
+    scopeId: string
+    scopeVerification: 'CALLER_ASSERTED'
+    totalTasks: number
+    attempted: number
+    created: number
+    reused: number
+    incomplete: number
+    failures: { date: string; accountId: string; error: string }[]
+    continuation: FixtureScopeCursor | null
+    retry: { cursor: FixtureScopeCursor; limit: number } | null
+  } = {
+    scopeId,
+    scopeVerification: 'CALLER_ASSERTED',
+    totalTasks: tasks.length,
+    attempted: 0,
+    created: 0,
+    reused: 0,
+    incomplete: 0,
+    failures: [],
+    continuation: null,
+    retry: null,
+  }
+  const page = tasks.slice(offset, offset + limit)
+  for (const { date, account } of page) {
+    result.attempted++
+    try {
+      const saved = await evaluateFixtureValuation(
+        account.userId,
+        account.accountId,
+        date,
+        readFixtureObservations,
+        { id: account.openingStatementId, date: account.openingDate }
+      )
+      if (saved.completeness === 'INCOMPLETE') result.incomplete++
+      if (saved.reused) result.reused++
+      else result.created++
+    } catch (error: unknown) {
+      result.failures.push({
+        date,
+        accountId: account.accountId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+  if (result.failures.length)
+    result.retry = { cursor: { scopeId, offset }, limit }
+  else if (offset + page.length < tasks.length)
+    result.continuation = { scopeId, offset: offset + page.length }
   return result
 }

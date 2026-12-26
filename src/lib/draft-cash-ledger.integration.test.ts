@@ -12954,6 +12954,129 @@ describe.skipIf(!enabled)(
       ])
     })
 
+    it('retains a fixed fixture valuation worklist across eligibility changes and retries', async () => {
+      const { captureFixtureValuationScope, runFixedFixtureValuationBatch } =
+        await import('./historical-valuation-job.js')
+      const { closeTradingAccount, reopenTradingAccount } =
+        await import('./trading-account-mutations.js')
+      const prefix = `fixed-fixture-${randomUUID()}-`
+      const first = await fixture(
+        '100',
+        false,
+        false,
+        false,
+        [],
+        false,
+        null,
+        `${prefix}b`
+      )
+      const second = await fixture(
+        '50',
+        false,
+        false,
+        false,
+        [],
+        false,
+        null,
+        `${prefix}c`
+      )
+      await confirmCashLedger(first.accountId, first.statementId)
+      await confirmCashLedger(second.accountId, second.statementId)
+      const captured = await captureFixtureValuationScope(
+        '2026-10-03',
+        '2026-10-03'
+      )
+      const fixed = {
+        ...captured,
+        accounts: captured.accounts.filter((account) =>
+          [first.accountId, second.accountId].includes(account.accountId)
+        ),
+      }
+      expect(fixed.accounts.map((account) => account.accountId)).toEqual([
+        first.accountId,
+        second.accountId,
+      ])
+      const page = await runFixedFixtureValuationBatch({
+        scope: fixed,
+        limit: 1,
+      })
+      expect(page).toMatchObject({
+        scopeVerification: 'CALLER_ASSERTED',
+        totalTasks: 2,
+        attempted: 1,
+        created: 1,
+      })
+      if (!page.continuation) throw new Error('Expected fixed fixture cursor')
+      const later = await fixture(
+        '20',
+        false,
+        false,
+        false,
+        [],
+        false,
+        null,
+        `${prefix}a`
+      )
+      await confirmCashLedger(later.accountId, later.statementId)
+      await closeTradingAccount(second.userId, second.accountId)
+      try {
+        const failed = await runFixedFixtureValuationBatch({
+          scope: fixed,
+          cursor: page.continuation,
+          limit: 1,
+        })
+        expect(failed).toMatchObject({
+          failures: [{ accountId: second.accountId }],
+          continuation: null,
+          retry: { cursor: page.continuation, limit: 1 },
+        })
+        if (!failed.retry) throw new Error('Expected fixed fixture retry')
+        await reopenTradingAccount(second.userId, second.accountId)
+        expect(
+          await runFixedFixtureValuationBatch({ scope: fixed, ...failed.retry })
+        ).toMatchObject({
+          totalTasks: 2,
+          attempted: 1,
+          created: 1,
+          failures: [],
+          continuation: null,
+        })
+        expect(
+          await prisma.accountValuationRevision.count({
+            where: { accountId: later.accountId },
+          })
+        ).toBe(0)
+        const changedOpening = {
+          ...fixed,
+          accounts: fixed.accounts.map((account) =>
+            account.accountId === first.accountId
+              ? { ...account, openingStatementId: 'other-opening' }
+              : account
+          ),
+        }
+        const changed = await runFixedFixtureValuationBatch({
+          scope: changedOpening,
+          limit: 1,
+        })
+        expect(changed).toMatchObject({
+          failures: [
+            {
+              accountId: first.accountId,
+              error: expect.stringContaining('opening changed'),
+            },
+          ],
+          continuation: null,
+        })
+        expect(
+          await prisma.accountValuationRevision.count({
+            where: { accountId: first.accountId },
+          })
+        ).toBe(1)
+      } finally {
+        await reopenTradingAccount(second.userId, second.accountId)
+      }
+    })
+
     it('serializes competing live spending and rolls back an unaffordable BUY', async () => {
       const { postAccountTrade } = await import('./draft-cash-ledger.js')
       const f = await fixture('100')

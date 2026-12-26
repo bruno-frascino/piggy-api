@@ -2034,13 +2034,31 @@
     "startLine": 244
   },
   {
-    "endLine": 186,
+    "endLine": 227,
     "file": "src/lib/historical-valuation-job.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "runHistoricalValuationJob",
     "signature": "export async function runHistoricalValuationJob( options: ValuationJobOptions, readFixtureObservations: FixtureObservationReader = () => (",
-    "startLine": 58
+    "startLine": 119
+  },
+  {
+    "endLine": 290,
+    "file": "src/lib/historical-valuation-job.ts",
+    "jsdoc": "Captures a bounded fixture scope; this does not prove population completeness.",
+    "kind": "FunctionDeclaration",
+    "name": "captureFixtureValuationScope",
+    "signature": "export async function captureFixtureValuationScope(from: string, to: string)",
+    "startLine": 230
+  },
+  {
+    "endLine": 418,
+    "file": "src/lib/historical-valuation-job.ts",
+    "jsdoc": "Processes a caller-retained fixture scope; no live population coverage is implied.",
+    "kind": "FunctionDeclaration",
+    "name": "runFixedFixtureValuationBatch",
+    "signature": "export async function runFixedFixtureValuationBatch( input:",
+    "startLine": 335
   },
   {
     "endLine": 198,
@@ -2052,7 +2070,7 @@
     "startLine": 175
   },
   {
-    "endLine": 215,
+    "endLine": 218,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
@@ -2061,22 +2079,22 @@
     "startLine": 200
   },
   {
-    "endLine": 332,
+    "endLine": 344,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "Caller must provide an active transaction; account locks remain held until it ends.",
     "kind": "FunctionDeclaration",
     "name": "readLatestHistoricalValuationRevisionLocked",
     "signature": "export async function readLatestHistoricalValuationRevisionLocked( db: Parameters<typeof readHistoricalAccountInventoryLocked>[0] & Pick<typeof prisma, 'accountValuationRevision'>, userId: string, accountId: string, date: string )",
-    "startLine": 305
+    "startLine": 317
   },
   {
-    "endLine": 351,
+    "endLine": 363,
     "file": "src/lib/historical-valuation-revisions.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLatestHistoricalValuationRevision",
     "signature": "export async function readLatestHistoricalValuationRevision( userId: string, accountId: string, date: string )",
-    "startLine": 334
+    "startLine": 346
   },
   {
     "endLine": 18,

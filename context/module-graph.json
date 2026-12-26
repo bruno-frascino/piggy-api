@@ -8454,6 +8454,7 @@
       ],
       "dependents": [
         "src/lib/draft-cash-ledger.integration.test.ts",
+        "src/lib/historical-valuation-fixed-job.test.ts",
         "src/lib/historical-valuation-job.test.ts",
         "src/scripts/historical-valuations.ts"
       ],
@@ -9837,6 +9838,31 @@
       "dependents": [],
       "orphan": false,
       "source": "src/lib/historical-drawdown.test.ts",
+      "valid": true
+    },
+    {
+      "dependencies": [
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-valuation-job.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-valuation-job.ts",
+          "valid": true
+        }
+      ],
+      "dependents": [],
+      "orphan": false,
+      "source": "src/lib/historical-valuation-fixed-job.test.ts",
       "valid": true
     },
     {
@@ -11898,8 +11924,8 @@
         }
       ]
     },
-    "totalCruised": 204,
-    "totalDependenciesCruised": 561,
+    "totalCruised": 205,
+    "totalDependenciesCruised": 562,
     "violations": [],
     "warn": 0
   }

@@ -1,0 +1,300 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  captureFixtureValuationScope,
+  runFixedFixtureValuationBatch,
+} from './historical-valuation-job.js'
+
+const mocks = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  queryRaw: vi.fn(),
+  ensure: vi.fn(),
+}))
+
+vi.mock('./prisma.js', () => ({
+  prisma: {
+    $queryRaw: mocks.queryRaw,
+    $transaction: async (callback: (db: unknown) => unknown) =>
+      callback({ tradingAccount: { findMany: mocks.findMany } }),
+  },
+}))
+vi.mock('./historical-valuation-revisions.js', () => ({
+  ensureHistoricalValuationRevision: mocks.ensure,
+}))
+
+function row(id: string, openingDate: string) {
+  return {
+    id,
+    userId: `owner-${id}`,
+    cashLedger: {
+      openingStatement: {
+        id: `opening-${id}`,
+        openingDate: new Date(`${openingDate}T00:00:00Z`),
+      },
+    },
+  }
+}
+
+function scope() {
+  return {
+    methodology: 'fixture-fixed-valuation-scope-v1' as const,
+    from: '2026-10-02',
+    to: '2026-10-03',
+    accounts: [
+      {
+        accountId: 'a',
+        userId: 'owner-a',
+        openingStatementId: 'opening-a',
+        openingDate: '2026-10-02',
+      },
+      {
+        accountId: 'b',
+        userId: 'owner-b',
+        openingStatementId: 'opening-b',
+        openingDate: '2026-10-03',
+      },
+    ],
+  }
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-10-10T00:00:00Z'))
+  vi.stubEnv('NODE_ENV', 'test')
+  vi.stubEnv(
+    'DATABASE_URL',
+    'postgresql://fixture@127.0.0.1:5432/valuation_test?schema=public'
+  )
+  mocks.queryRaw.mockResolvedValue([{ name: 'valuation_test' }])
+  mocks.ensure.mockResolvedValue({
+    reused: false,
+    revision: { result: { completeness: 'INCOMPLETE' } },
+  })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+})
+
+describe('fixed-scope fixture valuation batches', () => {
+  it('captures sorted active real account openings in a bounded scope', async () => {
+    mocks.findMany.mockResolvedValue([
+      row('b', '2026-10-03'),
+      row('a', '2026-10-02'),
+    ])
+    expect(
+      await captureFixtureValuationScope('2026-10-02', '2026-10-03')
+    ).toEqual(scope())
+    expect(mocks.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 1001,
+        where: expect.objectContaining({
+          status: 'ACTIVE',
+          isDemo: false,
+          user: { deletedAt: null },
+        }),
+      })
+    )
+  })
+
+  it('rejects invalid ranges, oversized scopes and inconsistent ledger rows', async () => {
+    await expect(
+      captureFixtureValuationScope('2026-10-03', '2026-10-02')
+    ).rejects.toThrow('scope range')
+    expect(mocks.queryRaw).not.toHaveBeenCalled()
+    mocks.findMany.mockResolvedValueOnce(
+      Array.from({ length: 1001 }, (_, index) => row(`a${index}`, '2026-10-02'))
+    )
+    await expect(
+      captureFixtureValuationScope('2026-10-02', '2026-10-03')
+    ).rejects.toThrow('account limit')
+    mocks.findMany.mockResolvedValueOnce([
+      { ...row('a', '2026-10-02'), cashLedger: null },
+    ])
+    await expect(
+      captureFixtureValuationScope('2026-10-02', '2026-10-03')
+    ).rejects.toThrow('invalid ledger')
+  })
+
+  it('pages a fixed date-major worklist and enforces the captured opening', async () => {
+    const fixed = scope()
+    const first = await runFixedFixtureValuationBatch({
+      scope: fixed,
+      limit: 2,
+    })
+    expect(first).toMatchObject({
+      scopeVerification: 'CALLER_ASSERTED',
+      totalTasks: 3,
+      attempted: 2,
+      created: 2,
+      incomplete: 2,
+      continuation: { offset: 2, scopeId: first.scopeId },
+      retry: null,
+    })
+    expect(mocks.ensure.mock.calls.map((call) => [call[1], call[2]])).toEqual([
+      ['a', '2026-10-02'],
+      ['a', '2026-10-03'],
+    ])
+    expect(mocks.ensure.mock.calls[0][4]).toEqual({
+      preserveSuppliedInputs: true,
+      expectedOpening: { id: 'opening-a', date: '2026-10-02' },
+    })
+    if (!first.continuation) throw new Error('Expected fixture continuation')
+    const second = await runFixedFixtureValuationBatch({
+      scope: fixed,
+      cursor: first.continuation,
+      limit: 2,
+    })
+    expect(second).toMatchObject({
+      totalTasks: 3,
+      attempted: 1,
+      continuation: null,
+      retry: null,
+    })
+    expect(mocks.ensure.mock.calls[2][1]).toBe('b')
+  })
+
+  it('retries the original page after a failure rather than exposing continuation', async () => {
+    mocks.ensure
+      .mockRejectedValueOnce(new Error('Opening changed'))
+      .mockResolvedValue({
+        reused: true,
+        revision: { result: { completeness: 'COMPLETE' } },
+      })
+    const fixed = scope()
+    const failed = await runFixedFixtureValuationBatch({
+      scope: fixed,
+      limit: 2,
+    })
+    expect(failed).toMatchObject({
+      attempted: 2,
+      reused: 1,
+      failures: [
+        { accountId: 'a', date: '2026-10-02', error: 'Opening changed' },
+      ],
+      continuation: null,
+      retry: { cursor: { scopeId: failed.scopeId, offset: 0 }, limit: 2 },
+    })
+    if (!failed.retry) throw new Error('Expected fixture retry')
+    expect(
+      await runFixedFixtureValuationBatch({ scope: fixed, ...failed.retry })
+    ).toMatchObject({
+      attempted: 2,
+      reused: 2,
+      failures: [],
+      continuation: { offset: 2 },
+      retry: null,
+    })
+  })
+
+  it('binds continuation to the retained scope and rejects invalid cursors', async () => {
+    const fixed = scope()
+    const first = await runFixedFixtureValuationBatch({
+      scope: fixed,
+      limit: 1,
+    })
+    if (!first.continuation) throw new Error('Expected fixture continuation')
+    fixed.accounts[1].openingDate = '2026-10-02'
+    await expect(
+      runFixedFixtureValuationBatch({
+        scope: fixed,
+        cursor: first.continuation,
+      })
+    ).rejects.toThrow('cursor or limit')
+    for (const offset of [-1, 4, 1.5]) {
+      await expect(
+        runFixedFixtureValuationBatch({
+          scope: scope(),
+          cursor: { scopeId: first.scopeId, offset },
+        })
+      ).rejects.toThrow('cursor or limit')
+    }
+  })
+
+  it('reports an empty captured worklist without implying any completed valuation', async () => {
+    const empty = { ...scope(), accounts: [] }
+    expect(await runFixedFixtureValuationBatch({ scope: empty })).toMatchObject(
+      {
+        scopeVerification: 'CALLER_ASSERTED',
+        totalTasks: 0,
+        attempted: 0,
+        created: 0,
+        reused: 0,
+        incomplete: 0,
+        continuation: null,
+        retry: null,
+      }
+    )
+    expect(mocks.ensure).not.toHaveBeenCalled()
+  })
+
+  it('snapshots input scope before observations can mutate it', async () => {
+    const fixed = scope()
+    const reader = vi.fn(() => {
+      fixed.accounts[0].openingStatementId = 'changed'
+      return { prices: [], fx: [] }
+    })
+    const result = await runFixedFixtureValuationBatch(
+      { scope: fixed, limit: 2 },
+      reader
+    )
+    expect(result.attempted).toBe(2)
+    expect(
+      mocks.ensure.mock.calls.map((call) => call[4].expectedOpening.id)
+    ).toEqual(['opening-a', 'opening-a'])
+    if (!result.continuation) throw new Error('Expected fixture continuation')
+    await expect(
+      runFixedFixtureValuationBatch({
+        scope: fixed,
+        cursor: result.continuation,
+      })
+    ).rejects.toThrow('cursor or limit')
+  })
+
+  it('rejects unsorted, duplicated or invalid account identities before connecting', async () => {
+    for (const accounts of [
+      [scope().accounts[1], scope().accounts[0]],
+      [scope().accounts[0], scope().accounts[0]],
+      [{ ...scope().accounts[0], openingDate: '2026-10-04' }],
+      [{ ...scope().accounts[0], userId: ' ' }],
+      [
+        scope().accounts[0],
+        { ...scope().accounts[1], openingStatementId: 'opening-a' },
+      ],
+    ]) {
+      await expect(
+        runFixedFixtureValuationBatch({ scope: { ...scope(), accounts } })
+      ).rejects.toThrow('scope account')
+    }
+    expect(mocks.queryRaw).not.toHaveBeenCalled()
+  })
+
+  it('does not access fixed scopes against a non-test database', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    await expect(
+      captureFixtureValuationScope('2026-10-02', '2026-10-03')
+    ).rejects.toThrow('local test database')
+    await expect(
+      runFixedFixtureValuationBatch({ scope: scope() })
+    ).rejects.toThrow('local test database')
+    expect(mocks.findMany).not.toHaveBeenCalled()
+    expect(mocks.ensure).not.toHaveBeenCalled()
+  })
+
+  it('refuses an unavailable observation without skipping its fixed task', async () => {
+    const fixed = scope()
+    const read = vi.fn().mockRejectedValueOnce(new Error('Fixture unavailable'))
+    const failed = await runFixedFixtureValuationBatch(
+      { scope: fixed, limit: 1 },
+      read
+    )
+    expect(failed).toMatchObject({
+      attempted: 1,
+      failures: [{ accountId: 'a', error: 'Fixture unavailable' }],
+      continuation: null,
+      retry: { cursor: { offset: 0 }, limit: 1 },
+    })
+    expect(mocks.ensure).not.toHaveBeenCalled()
+  })
+})

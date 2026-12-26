@@ -163,6 +163,14 @@ not a claim that code, deployment or release gates have already passed.
       Empty inputs will not replace previously supplied observations. It is not a production scheduler or
       verified historical-price source; release, source integration and operational
       monitoring remain outstanding.
+      An additional fixture-only fixed-scope workflow captures up to 1,000 eligible
+      account openings in a consistent read, then pages at most 1,000 account/day attempts
+      at a time across up to 31 days. Each attempt rechecks the captured opening under
+      the account lock. A continuation binds to the retained scope; a failed page exposes
+      only its original retry cursor. This scope is caller-retained, not durable or proof
+      of population coverage: later eligible accounts require another capture, account
+      sources can change, and cursors are not authorization or proof of sequential use.
+      No production job or scheduler is enabled.
 - [ ] **4D. Account and selected-account presentation.** After the applicable 4A-4C
       contracts are available, expose eligible revisions and provenance, with incomplete,
       stale, privacy and offline states. Aggregate only the explicitly selected eligible
@@ -984,7 +992,13 @@ not proof that the database is disposable. No production cron has been
 installed or approved. A failure suppresses the continuation cursor and returns the
 original bounded retry parameters; successful work in the failed batch is safe to repeat.
 Pagination is over a changing account set, not a durable snapshot: repeat the original range
-after concurrent eligibility changes. Production scheduling and reliable monitoring
+after concurrent eligibility changes. A separate local-test-only fixed-scope capture and
+batch runner freezes a bounded list of account IDs, owners and opening identities for that
+fixture invocation. Its scope-bound cursor detects accidental scope changes between pages,
+and eligibility/opening changes cause the affected attempt to fail under the account lock.
+The scope and cursor are caller-retained and caller-asserted: newly eligible accounts are not
+included, cursor offsets can be altered, and neither digest nor completion proves coverage,
+source authenticity or durable scheduling. Production scheduling and reliable monitoring
 require a separate release gate. The full isolated cash-ledger suite passed (160 tests),
 alongside 41 focused inventory, valuation and job tests, a backend build and scoped lint.
 
