@@ -6586,9 +6586,32 @@ describe.skipIf(!enabled)(
       ).rejects.toMatchObject({ status: 409 })
     })
 
-    it('does not mix stored valuation heads with a concurrent paired transfer', async () => {
-      const { ensureHistoricalValuationRevision } =
-        await import('./historical-valuation-revisions.js')
+    it('rejects aggregation after a confirmed source observation boundary', async () => {
+      const { readRecordedFixtureValuationAggregate } =
+        await import('./recorded-fixture-valuation-aggregate.js')
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-10-04T01:00:00Z'))
+      let f: Awaited<ReturnType<typeof fixture>>
+      try {
+        f = await fixture('100')
+        await confirmCashLedger(f.accountId, f.statementId)
+      } finally {
+        vi.useRealTimers()
+      }
+      await expect(
+        readRecordedFixtureValuationAggregate(
+          f.userId,
+          [f.accountId],
+          '2026-10-05'
+        )
+      ).rejects.toMatchObject({
+        status: 409,
+        message: /outside the reviewed account history/,
+      })
+    })
+
+    it('holds every selected account lock until the valuation aggregate finishes', async () => {
+      const revisions = await import('./historical-valuation-revisions.js')
       const { readRecordedFixtureValuationAggregate } =
         await import('./recorded-fixture-valuation-aggregate.js')
       const { postAccountCashTransfer } = await import('./draft-cash-ledger.js')
@@ -6597,43 +6620,108 @@ describe.skipIf(!enabled)(
       await confirmCashLedger(source.accountId, source.statementId)
       await confirmCashLedger(destination.accountId, destination.statementId)
       for (const accountId of [source.accountId, destination.accountId])
-        await ensureHistoricalValuationRevision(
+        await revisions.ensureHistoricalValuationRevision(
           source.userId,
           accountId,
           '2026-10-03',
           { prices: [], fx: [] }
         )
-      const [aggregate] = await Promise.all([
-        readRecordedFixtureValuationAggregate(
+      let pauseRead: () => void = () => {}
+      let releaseRead: () => void = () => {}
+      const paused = new Promise<void>((resolve) => {
+        pauseRead = resolve
+      })
+      const release = new Promise<void>((resolve) => {
+        releaseRead = resolve
+      })
+      const originalRead = revisions.readLatestHistoricalValuationRevisionLocked
+      let firstRead = true
+      const spy = vi
+        .spyOn(revisions, 'readLatestHistoricalValuationRevisionLocked')
+        .mockImplementation(async (...args) => {
+          const value = await originalRead(...args)
+          if (firstRead) {
+            firstRead = false
+            pauseRead()
+            await release
+          }
+          return value
+        })
+      const pendingRead = readRecordedFixtureValuationAggregate(
+        source.userId,
+        [destination.accountId, source.accountId],
+        '2026-10-03'
+      )
+      let pendingTransfer:
+        | ReturnType<typeof postAccountCashTransfer>
+        | undefined
+      try {
+        await Promise.race([
+          paused,
+          pendingRead.then(() => {
+            throw new Error('Aggregate finished before the test barrier')
+          }),
+        ])
+        pendingTransfer = postAccountCashTransfer(
+          source.userId,
+          source.accountId,
+          {
+            toAccountId: destination.accountId,
+            idempotencyKey: randomUUID(),
+            effectiveDate: '2026-10-02',
+            sourceSequence: 1,
+            destinationSequence: 1,
+            currency: 'AUD',
+            amount: '40',
+            fee: '1',
+            sourceReference: `transfer-${randomUUID()}`,
+          }
+        )
+        let blocked = false
+        for (let attempt = 0; attempt < 60 && !blocked; attempt++) {
+          const rows = await prisma.$queryRaw<{ blocked: boolean }[]>`
+            SELECT EXISTS (
+              SELECT 1 FROM pg_stat_activity
+              WHERE usename = current_user AND datname = current_database()
+                AND cardinality(pg_blocking_pids(pid)) > 0
+                AND query LIKE '%trading_accounts%'
+            ) AS blocked
+          `
+          blocked = rows[0]?.blocked === true
+          if (!blocked) await new Promise((resolve) => setTimeout(resolve, 50))
+        }
+        expect(blocked).toBe(true)
+        releaseRead()
+        const [aggregate] = await Promise.all([pendingRead, pendingTransfer])
+        expect(aggregate).toMatchObject({
+          status: 'AVAILABLE',
+          totalValueAud: '150',
+          accounts: [{ auditNumber: 0 }, { auditNumber: 0 }],
+        })
+        const after = await readRecordedFixtureValuationAggregate(
           source.userId,
           [destination.accountId, source.accountId],
           '2026-10-03'
-        ),
-        postAccountCashTransfer(source.userId, source.accountId, {
-          toAccountId: destination.accountId,
-          idempotencyKey: randomUUID(),
-          effectiveDate: '2026-10-02',
-          sourceSequence: 1,
-          destinationSequence: 1,
-          currency: 'AUD',
-          amount: '40',
-          fee: '1',
-          sourceReference: `transfer-${randomUUID()}`,
-        }),
-      ])
-      const numbers = aggregate.accounts.map((account) => account.auditNumber)
-      if (aggregate.status === 'AVAILABLE') {
-        expect(aggregate.totalValueAud).toBe('150')
-        expect(numbers).toEqual([0, 0])
-      } else {
-        expect(numbers).toEqual([1, 1])
-        expect(aggregate.issues).toHaveLength(2)
+        )
+        expect(after).toMatchObject({
+          status: 'UNAVAILABLE',
+          accounts: [{ auditNumber: 1 }, { auditNumber: 1 }],
+        })
+        if (after.status !== 'UNAVAILABLE')
+          throw new Error('Expected stale fixture revisions')
         expect(
-          aggregate.issues.every((issue) => issue.reason === 'STALE_REVISION')
+          after.issues.every((issue) => issue.reason === 'STALE_REVISION')
         ).toBe(true)
-        expect(aggregate).not.toHaveProperty('totalValueAud')
+        expect(after.issues).toHaveLength(2)
+        expect(after).not.toHaveProperty('totalValueAud')
+      } finally {
+        releaseRead()
+        spy.mockRestore()
+        await Promise.allSettled(
+          pendingTransfer ? [pendingRead, pendingTransfer] : [pendingRead]
+        )
       }
-    })
+    }, 15000)
 
     it('ensures one current scheduled revision across retries, source changes and backdated activity', async () => {
       const { ensureHistoricalValuationRevision } =

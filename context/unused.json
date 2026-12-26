@@ -201,6 +201,53 @@
       "duplicates": [],
       "enumMembers": [],
       "exports": [],
+      "file": "src/lib/cash-revisions.ts",
+      "files": [],
+      "namespaceMembers": [],
+      "optionalPeerDependencies": [],
+      "types": [
+        {
+          "col": 18,
+          "line": 40,
+          "name": "CashRevisionRequest",
+          "pos": 1118
+        },
+        {
+          "col": 18,
+          "line": 58,
+          "name": "TransferCashAudit",
+          "pos": 1701
+        },
+        {
+          "col": 18,
+          "line": 188,
+          "name": "CapitalCashAudit",
+          "pos": 5899
+        },
+        {
+          "col": 13,
+          "line": 196,
+          "name": "FxCashAudit",
+          "pos": 6056
+        },
+        {
+          "col": 18,
+          "line": 198,
+          "name": "IncomeCashAudit",
+          "pos": 6105
+        }
+      ],
+      "unlisted": [],
+      "unresolved": []
+    },
+    {
+      "binaries": [],
+      "catalog": [],
+      "dependencies": [],
+      "devDependencies": [],
+      "duplicates": [],
+      "enumMembers": [],
+      "exports": [],
       "file": "src/lib/cgt-engine.ts",
       "files": [],
       "namespaceMembers": [],

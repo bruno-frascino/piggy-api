@@ -987,7 +987,9 @@ inconsistent stored metadata or invalid account histories; missing, stale or inc
 yield no partial total. Persisted
 market inputs are still caller assertions, not source verification. The returned account heads
 must be revalidated for any later use after the locks are released. No endpoint, production
-schedule, price source or return calculation is enabled.
+schedule, price source or return calculation is enabled. A disposable-database test pauses
+the aggregate after its first account read and confirms a paired transfer is blocked on the
+selected account locks until the aggregate completes; afterwards its old revisions are stale.
 
 #### 4E split-gate review and next safe slice
 
