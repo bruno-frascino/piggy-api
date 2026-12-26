@@ -958,6 +958,23 @@ and 12 fractional digits; bounded summation retains their precision. Eligibility
 status and source data remain caller assertions; this fixture does not check ownership, demo
 exclusion, atomic cross-account consistency or entitlement and is not an API or UI.
 
+#### 4E split-gate review and next safe slice
+
+The existing fences serve different paths and cannot be removed together. Inactive-draft
+source verification rejects retained split history. Generic live-cash writes also reject it;
+the explicitly split-aware trade/cash paths use their own replay and audit checks. Legacy
+financial mutations, moves and deletion are fenced under the account lock, as are import
+commits with planned write steps. Split-affected price metrics remain separately blocked
+because the enabled OHLC sources have no verified raw-price basis.
+
+The next independent slice should first specify and test how opening/source certification
+reconstructs the effective split and reversal timeline without losing the original statement,
+cash funding or audit continuity. Cover backdated splits and reversals, pre/post-opening
+dates, missing or tampered effects, dependent trades and reinvestments, stale source heads,
+failed-write rollback and concurrent source changes using disposable database fixtures.
+Only then consider relaxing the particular certification fence. Do not infer safety for
+imports, legacy mutations, other writers or market-price metrics from that one review.
+
 ### 5. Ship proper investment returns and rebuild risk metrics
 
 Prerequisite: increment 4.
