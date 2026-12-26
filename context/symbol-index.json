@@ -504,13 +504,13 @@
     "startLine": 66
   },
   {
-    "endLine": 491,
+    "endLine": 498,
     "file": "src/lib/account-valuation.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveAccountValuation",
     "signature": "export async function readLiveAccountValuation( userId: string, accountId: string ): Promise<AccountValuation>",
-    "startLine": 288
+    "startLine": 295
   },
   {
     "endLine": 35,
@@ -1287,7 +1287,7 @@
     "startLine": 2697
   },
   {
-    "endLine": 4256,
+    "endLine": 4257,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
@@ -1296,265 +1296,265 @@
     "startLine": 3039
   },
   {
-    "endLine": 4578,
+    "endLine": 4579,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "postAccountSplit",
     "signature": "export async function postAccountSplit( userId: string, accountId: string, raw: unknown )",
-    "startLine": 4284
+    "startLine": 4285
   },
   {
-    "endLine": 4643,
+    "endLine": 4644,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readAccountSplitHistory",
     "signature": "export async function readAccountSplitHistory( userId: string, accountId: string, limit = 100, offset = 0 )",
-    "startLine": 4580
+    "startLine": 4581
   },
   {
-    "endLine": 4911,
+    "endLine": 4912,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "reverseAccountSplit",
     "signature": "export async function reverseAccountSplit( userId: string, accountId: string, raw: unknown )",
-    "startLine": 4645
+    "startLine": 4646
   },
   {
-    "endLine": 5038,
+    "endLine": 5039,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readAccountTradeCapability",
     "signature": "export async function readAccountTradeCapability( userId: string, accountId: string, effectiveDate: string )",
-    "startLine": 4913
+    "startLine": 4914
   },
   {
-    "endLine": 5310,
+    "endLine": 5311,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "beginLiveImportPosting",
     "signature": "export async function beginLiveImportPosting( db: DraftCashTransaction, userId: string, accountId: string, batchId: string, events: readonly",
-    "startLine": 5040
+    "startLine": 5041
   },
   {
-    "endLine": 5379,
+    "endLine": 5380,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "Posts one new manual trade only after an explicit confirmed ledger exists.",
     "kind": "FunctionDeclaration",
     "name": "postAccountTrade",
     "signature": "export async function postAccountTrade( userId: string, accountId: string, raw: unknown )",
-    "startLine": 5360
+    "startLine": 5361
   },
   {
-    "endLine": 5731,
+    "endLine": 5732,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "Posts a statement-supported cash distribution without creating a synthetic trade.",
     "kind": "FunctionDeclaration",
     "name": "postAccountIncomeReceipt",
     "signature": "export async function postAccountIncomeReceipt( userId: string, accountId: string, raw: unknown )",
-    "startLine": 5720
+    "startLine": 5721
   },
   {
-    "endLine": 6006,
+    "endLine": 6007,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "postAccountReinvestment",
     "signature": "export async function postAccountReinvestment( userId: string, accountId: string, raw: unknown )",
-    "startLine": 5867
+    "startLine": 5868
   },
   {
-    "endLine": 6147,
+    "endLine": 6148,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveReinvestmentReview",
     "signature": "export async function readLiveReinvestmentReview( userId: string, accountId: string, operationId: string )",
-    "startLine": 6115
+    "startLine": 6116
   },
   {
-    "endLine": 6536,
+    "endLine": 6537,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveReinvestment",
     "signature": "export async function correctLiveReinvestment( userId: string, accountId: string, operationId: string, raw: unknown )",
-    "startLine": 6149
+    "startLine": 6150
   },
   {
-    "endLine": 6739,
+    "endLine": 6740,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveIncomeReceipt",
     "signature": "export async function correctLiveIncomeReceipt( userId: string, accountId: string, operationId: string, raw: unknown )",
-    "startLine": 6538
+    "startLine": 6539
   },
   {
-    "endLine": 6837,
+    "endLine": 6838,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveCashTransferReview",
     "signature": "export async function readLiveCashTransferReview( userId: string, accountId: string, operationId: string )",
-    "startLine": 6783
+    "startLine": 6784
   },
   {
-    "endLine": 7033,
+    "endLine": 7034,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveCashTransfer",
     "signature": "export async function correctLiveCashTransfer( userId: string, accountId: string, operationId: string, raw: unknown )",
-    "startLine": 6839
+    "startLine": 6840
   },
   {
-    "endLine": 7156,
+    "endLine": 7157,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "postAccountCashTransfer",
     "signature": "export async function postAccountCashTransfer( userId: string, fromAccountId: string, raw: unknown )",
-    "startLine": 7035
+    "startLine": 7036
   },
   {
-    "endLine": 7167,
+    "endLine": 7168,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "Posts an explicit deposit or withdrawal without creating a synthetic trade.",
     "kind": "FunctionDeclaration",
     "name": "postAccountCapitalFlow",
     "signature": "export async function postAccountCapitalFlow( userId: string, accountId: string, raw: unknown )",
-    "startLine": 7159
+    "startLine": 7160
   },
   {
-    "endLine": 7181,
+    "endLine": 7182,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "postAccountFxConversion",
     "signature": "export async function postAccountFxConversion( userId: string, accountId: string, raw: unknown )",
-    "startLine": 7169
+    "startLine": 7170
   },
   {
-    "endLine": 7387,
+    "endLine": 7388,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "reviewLiveCashSource",
     "signature": "export async function reviewLiveCashSource( db: DraftCashTransaction, userId: string, accountId: string, state: Awaited<ReturnType<typeof readLiveCashState>> )",
-    "startLine": 7327
+    "startLine": 7328
   },
   {
-    "endLine": 7747,
+    "endLine": 7748,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveCapitalOperations",
     "signature": "export async function readLiveCapitalOperations( userId: string, accountId: string, limit = 100, offset = 0 )",
-    "startLine": 7389
+    "startLine": 7390
   },
   {
-    "endLine": 7762,
+    "endLine": 7763,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveCapitalOperation",
     "signature": "export async function correctLiveCapitalOperation( userId: string, accountId: string, operationId: string, raw: unknown )",
-    "startLine": 7749
+    "startLine": 7750
   },
   {
-    "endLine": 7771,
+    "endLine": 7772,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveFxConversion",
     "signature": "export async function correctLiveFxConversion( userId: string, accountId: string, operationId: string, raw: unknown )",
-    "startLine": 7764
+    "startLine": 7765
   },
   {
-    "endLine": 7820,
+    "endLine": 7821,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveFxConversionReview",
     "signature": "export async function readLiveFxConversionReview( userId: string, accountId: string, operationId: string )",
-    "startLine": 7773
+    "startLine": 7774
   },
   {
-    "endLine": 8060,
+    "endLine": 8061,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveManualSale",
     "signature": "export async function correctLiveManualSale( userId: string, accountId: string, transactionId: string, raw: unknown )",
-    "startLine": 8047
+    "startLine": 8048
   },
   {
-    "endLine": 8286,
+    "endLine": 8287,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "voidLiveManualTrade",
     "signature": "export async function voidLiveManualTrade( userId: string, accountId: string, transactionId: string, raw: unknown )",
-    "startLine": 8062
+    "startLine": 8063
   },
   {
-    "endLine": 8340,
+    "endLine": 8341,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readLiveManualTradeVoids",
     "signature": "export async function readLiveManualTradeVoids( userId: string, accountId: string, limit = 100, offset = 0 )",
-    "startLine": 8288
+    "startLine": 8289
   },
   {
-    "endLine": 8355,
+    "endLine": 8356,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveManualAcquisition",
     "signature": "export async function correctLiveManualAcquisition( userId: string, accountId: string, transactionId: string, raw: unknown )",
-    "startLine": 8342
+    "startLine": 8343
   },
   {
-    "endLine": 8814,
+    "endLine": 8815,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctDraftImportedExecutionCash",
     "signature": "export async function correctDraftImportedExecutionCash( userId: string, accountId: string, statementId: string, operationId: string, raw: unknown )",
-    "startLine": 8803
+    "startLine": 8804
   },
   {
-    "endLine": 9288,
+    "endLine": 9289,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctLiveImportedExecution",
     "signature": "export async function correctLiveImportedExecution( userId: string, accountId: string, eventId: string, raw: unknown )",
-    "startLine": 8926
+    "startLine": 8927
   },
   {
-    "endLine": 9305,
+    "endLine": 9306,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctDraftRecordedSale",
     "signature": "export async function correctDraftRecordedSale( userId: string, accountId: string, statementId: string, operationId: string, raw: unknown )",
-    "startLine": 9290
+    "startLine": 9291
   },
   {
-    "endLine": 9322,
+    "endLine": 9323,
     "file": "src/lib/draft-cash-ledger.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "correctDraftRecordedAcquisition",
     "signature": "export async function correctDraftRecordedAcquisition( userId: string, accountId: string, statementId: string, operationId: string, raw: unknown )",
-    "startLine": 9307
+    "startLine": 9308
   },
   {
     "endLine": 14,

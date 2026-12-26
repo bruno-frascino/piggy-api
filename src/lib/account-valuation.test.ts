@@ -57,6 +57,7 @@ function cashState(auditEventCount = 0) {
     account: { status: 'ACTIVE' },
     ledger: { openingStatementId: 's1' },
     auditEventCount,
+    hasRetainedSplitHistory: false,
     acceptedFingerprint: 'a'.repeat(64),
     opening: { openingDate: '2026-10-01', cashBalances: [] },
     history: { effective: new Map() },
@@ -199,6 +200,23 @@ describe('live account valuation', () => {
       status: 409,
     })
     expect(mocks.positionFindMany).not.toHaveBeenCalled()
+  })
+
+  it('independently rejects retained splits even if the cash review is complete', async () => {
+    mocks.readCashState.mockResolvedValueOnce({
+      ...cashState(),
+      hasRetainedSplitHistory: true,
+    })
+    await expect(readLiveAccountValuation('u1', 'a1')).rejects.toMatchObject({
+      status: 409,
+      message: /verified price basis for retained split history/,
+    })
+    expect(mocks.reviewSource).toHaveBeenCalled()
+    expect(mocks.replay).not.toHaveBeenCalled()
+    expect(mocks.positionFindMany).not.toHaveBeenCalled()
+    expect(mocks.quote).not.toHaveBeenCalled()
+    expect(mocks.krakenQuote).not.toHaveBeenCalled()
+    expect(mocks.fx).not.toHaveBeenCalled()
   })
 
   it('obtains dated FX outside the account lock and revalidates before presenting a cash-only value', async () => {

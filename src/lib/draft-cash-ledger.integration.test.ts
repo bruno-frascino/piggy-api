@@ -3220,6 +3220,321 @@ describe.skipIf(!enabled)(
         }
       }
     )
+    it('replays audited split parcels across the opening, split and later sale without certifying completeness', async () => {
+      const {
+        postAccountCapitalFlow,
+        postAccountSplit,
+        postAccountTrade,
+        readLiveCapitalOperations,
+      } = await import('./draft-cash-ledger.js')
+      const { readHistoricalAccountInventory } =
+        await import('./historical-account-inventory.js')
+      const { readAccountOpeningPreview } =
+        await import('./accounting-preview-service.js')
+      const { projectStoredParcelQuantityAt, readStoredSplitHistory } =
+        await import('./stored-parcel-inventory.js')
+      const f = await fixture('100', false, false, true)
+      if (!f.incomeAssetId) throw new Error('Missing fixture holding')
+      await confirmCashLedger(f.accountId, f.statementId)
+      const position = await prisma.position.findFirstOrThrow({
+        where: { accountId: f.accountId, assetId: f.incomeAssetId },
+      })
+      await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({ effectiveDate: '2026-10-02', amount: '10' })
+      )
+      const split = await postAccountSplit(f.userId, f.accountId, {
+        idempotencyKey: randomUUID(),
+        assetId: f.incomeAssetId,
+        effectiveDate: '2026-10-03',
+        newUnits: '2',
+        oldUnits: '1',
+        sourceReference: `split-statement-${randomUUID()}`,
+        statementConfirmed: true,
+      })
+      await postAccountTrade(f.userId, f.accountId, {
+        kind: 'SELL',
+        positionId: position.id,
+        idempotencyKey: randomUUID(),
+        effectiveDate: '2026-10-04',
+        sequence: 1,
+        quantity: '0.5',
+        price: '20',
+        fees: '1',
+      })
+      const review = await readLiveCapitalOperations(f.userId, f.accountId)
+      expect(review).toMatchObject({
+        auditNumber: 3,
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+        replay: { funded: true, balances: [{ endingAmount: '119' }] },
+      })
+      expect(review.sourceReviewIssues).toContainEqual(
+        expect.objectContaining({
+          code: 'SPLIT_REPLAY_UNSUPPORTED',
+          sourceId: split.actionId,
+        })
+      )
+      const preview = await readAccountOpeningPreview(
+        prisma,
+        f.userId,
+        f.accountId,
+        {
+          openingDate: '2026-10-01',
+          cashBalances: [{ currency: 'AUD', amount: '100' }],
+        },
+        new Date(`${review.reviewedAsOfDate}T01:00:00Z`)
+      )
+      expect(preview.sourceFingerprint).toBe(review.sourceFingerprint)
+      expect(preview.parcels).toContainEqual(
+        expect.objectContaining({
+          positionId: position.id,
+          openingQuantity: '1',
+          expectedCurrentQuantity: '1.5',
+          recordedCurrentQuantity: '1.5',
+        })
+      )
+      const statement = await prisma.accountOpeningStatement.findUniqueOrThrow({
+        where: { id: f.statementId },
+        include: { parcels: true },
+      })
+      expect(
+        statement.parcels
+          .find((parcel) => parcel.positionId === position.id)
+          ?.quantity.toFixed()
+      ).toBe('1')
+      const stored = await prisma.position.findUniqueOrThrow({
+        where: { id: position.id },
+        include: { transactions: true },
+      })
+      const history = await readStoredSplitHistory(prisma, f.accountId)
+      const parcel = {
+        ...stored,
+        splitEffects: history.effectsByPosition.get(position.id) ?? [],
+        asset: { splitActions: history.actions },
+      }
+      expect(
+        ['2026-10-01', '2026-10-03', '2026-10-04'].map((date) =>
+          projectStoredParcelQuantityAt(parcel, date)
+        )
+      ).toEqual(['1', '2', '1.5'])
+      await expect(
+        readHistoricalAccountInventory(f.userId, f.accountId, '2026-10-03')
+      ).rejects.toMatchObject({ status: 409 })
+    })
+
+    it.each(['missing', 'altered'] as const)(
+      'rejects %s retained effects before reviewing audited split history',
+      async (tampering) => {
+        const { postAccountSplit, readLiveCapitalOperations } =
+          await import('./draft-cash-ledger.js')
+        const f = await fixture('100', false, false, true)
+        if (!f.incomeAssetId) throw new Error('Missing fixture holding')
+        await confirmCashLedger(f.accountId, f.statementId)
+        const split = await postAccountSplit(f.userId, f.accountId, {
+          idempotencyKey: randomUUID(),
+          assetId: f.incomeAssetId,
+          effectiveDate: '2026-10-02',
+          newUnits: '2',
+          oldUnits: '1',
+          sourceReference: `split-statement-${randomUUID()}`,
+          statementConfirmed: true,
+        })
+        const effect = await prisma.accountSplitParcelEffect.findFirstOrThrow({
+          where: { actionId: split.actionId },
+        })
+        if (tampering === 'missing')
+          await prisma.accountSplitParcelEffect.delete({
+            where: { id: effect.id },
+          })
+        else
+          await prisma.accountSplitParcelEffect.update({
+            where: { id: effect.id },
+            data: { afterQuantity: '3' },
+          })
+        await expect(
+          readLiveCapitalOperations(f.userId, f.accountId)
+        ).rejects.toThrow(
+          tampering === 'missing'
+            ? /missing its parcel effect/
+            : /quantities do not match effective history/
+        )
+      }
+    )
+
+    it('keeps reversed effects in the source identity while replaying only the corrected split', async () => {
+      const {
+        postAccountSplit,
+        reverseAccountSplit,
+        readLiveCapitalOperations,
+        readLiveCashState,
+      } = await import('./draft-cash-ledger.js')
+      const { lockOwnedTradingAccount } = await import('./account-lock.js')
+      const { projectStoredParcelQuantityAt, readStoredSplitHistory } =
+        await import('./stored-parcel-inventory.js')
+      const f = await fixture('100', false, false, true)
+      if (!f.incomeAssetId) throw new Error('Missing fixture holding')
+      await confirmCashLedger(f.accountId, f.statementId)
+      const hasRetainedHistory = () =>
+        prisma.$transaction(async (db) => {
+          await lockOwnedTradingAccount(db, f.userId, f.accountId)
+          const state = await readLiveCashState(
+            db,
+            f.userId,
+            f.accountId,
+            new Date(),
+            undefined,
+            true
+          )
+          return state.hasRetainedSplitHistory
+        })
+      expect(await hasRetainedHistory()).toBe(false)
+      const original = await postAccountSplit(f.userId, f.accountId, {
+        idempotencyKey: randomUUID(),
+        assetId: f.incomeAssetId,
+        effectiveDate: '2026-10-02',
+        newUnits: '2',
+        oldUnits: '1',
+        sourceReference: `split-statement-${randomUUID()}`,
+        statementConfirmed: true,
+      })
+      const head = await readLiveCapitalOperations(f.userId, f.accountId)
+      await reverseAccountSplit(f.userId, f.accountId, {
+        idempotencyKey: randomUUID(),
+        actionId: original.actionId,
+        expectedAuditNumber: head.auditNumber,
+        expectedSourceFingerprint: head.sourceFingerprint,
+        reason: 'Correct split statement',
+        reversalConfirmed: true,
+      })
+      expect(await hasRetainedHistory()).toBe(true)
+      await postAccountSplit(f.userId, f.accountId, {
+        idempotencyKey: randomUUID(),
+        assetId: f.incomeAssetId,
+        effectiveDate: '2026-10-04',
+        newUnits: '3',
+        oldUnits: '1',
+        sourceReference: `corrected-statement-${randomUUID()}`,
+        statementConfirmed: true,
+      })
+      const review = await readLiveCapitalOperations(f.userId, f.accountId)
+      expect(review).toMatchObject({
+        auditNumber: 3,
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+      })
+      const position = await prisma.position.findFirstOrThrow({
+        where: { accountId: f.accountId, assetId: f.incomeAssetId },
+        include: { transactions: true },
+      })
+      const history = await readStoredSplitHistory(prisma, f.accountId)
+      const parcel = {
+        ...position,
+        splitEffects: history.effectsByPosition.get(position.id) ?? [],
+        asset: { splitActions: history.actions },
+      }
+      expect(
+        ['2026-10-01', '2026-10-02', '2026-10-04'].map((date) =>
+          projectStoredParcelQuantityAt(parcel, date)
+        )
+      ).toEqual(['1', '1', '3'])
+      const originalEffect =
+        await prisma.accountSplitParcelEffect.findFirstOrThrow({
+          where: { actionId: original.actionId },
+        })
+      await prisma.accountSplitParcelEffect.update({
+        where: { id: originalEffect.id },
+        data: { afterQuantity: '4' },
+      })
+      expect(
+        await readLiveCapitalOperations(f.userId, f.accountId)
+      ).toMatchObject({
+        sourceFreshness: { status: 'STALE' },
+        cashCompleteness: 'INCOMPLETE',
+      })
+    })
+
+    it.each(['2026-09-30', '2026-10-01'])(
+      'rolls back a split on or before the confirmed opening boundary: %s',
+      async (effectiveDate) => {
+        const { postAccountSplit } = await import('./draft-cash-ledger.js')
+        const f = await fixture('100', false, false, true)
+        if (!f.incomeAssetId) throw new Error('Missing fixture holding')
+        await confirmCashLedger(f.accountId, f.statementId)
+        const before = await prisma.accountCashLedger.findUniqueOrThrow({
+          where: { accountId: f.accountId },
+        })
+        const position = await prisma.position.findFirstOrThrow({
+          where: { accountId: f.accountId, assetId: f.incomeAssetId },
+        })
+        await expect(
+          postAccountSplit(f.userId, f.accountId, {
+            idempotencyKey: randomUUID(),
+            assetId: f.incomeAssetId,
+            effectiveDate,
+            newUnits: '2',
+            oldUnits: '1',
+            sourceReference: `split-statement-${randomUUID()}`,
+            statementConfirmed: true,
+          })
+        ).rejects.toThrow(/within the reviewed period/)
+        expect(
+          await prisma.accountCashLedger.findUniqueOrThrow({
+            where: { accountId: f.accountId },
+          })
+        ).toEqual(before)
+        expect(
+          await prisma.position.findUniqueOrThrow({
+            where: { id: position.id },
+          })
+        ).toEqual(position)
+        expect(
+          await prisma.accountSplitAction.count({
+            where: { accountId: f.accountId },
+          })
+        ).toBe(0)
+      }
+    )
+
+    it('serializes a source review with a concurrent split without a mixed audit head', async () => {
+      const { postAccountSplit, readLiveCapitalOperations } =
+        await import('./draft-cash-ledger.js')
+      const f = await fixture('100', false, false, true)
+      if (!f.incomeAssetId) throw new Error('Missing fixture holding')
+      await confirmCashLedger(f.accountId, f.statementId)
+      const before = await readLiveCapitalOperations(f.userId, f.accountId)
+      const [split, review] = await Promise.all([
+        postAccountSplit(f.userId, f.accountId, {
+          idempotencyKey: randomUUID(),
+          assetId: f.incomeAssetId,
+          effectiveDate: '2026-10-02',
+          newUnits: '2',
+          oldUnits: '1',
+          sourceReference: `split-statement-${randomUUID()}`,
+          statementConfirmed: true,
+        }),
+        readLiveCapitalOperations(f.userId, f.accountId),
+      ])
+      expect(review.sourceFreshness.status).toBe('CURRENT')
+      if (review.auditNumber === before.auditNumber) {
+        expect(review.sourceFingerprint).toBe(before.sourceFingerprint)
+        expect(review.cashCompleteness).toBe('COMPLETE')
+      } else {
+        expect(review.auditNumber).toBe(split.auditNumber)
+        expect(review.sourceFingerprint).toBe(split.sourceFingerprint)
+        expect(review.cashCompleteness).toBe('INCOMPLETE')
+      }
+      expect(
+        await readLiveCapitalOperations(f.userId, f.accountId)
+      ).toMatchObject({
+        auditNumber: split.auditNumber,
+        sourceFingerprint: split.sourceFingerprint,
+        sourceFreshness: { status: 'CURRENT' },
+        cashCompleteness: 'INCOMPLETE',
+      })
+    })
+
     it('rejects cash writes when retained split history is unaudited', async () => {
       const {
         postAccountCapitalFlow,

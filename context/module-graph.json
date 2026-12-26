@@ -996,6 +996,7 @@
         "src/lib/position-mutations.ts",
         "src/controllers/tax-reports.ts",
         "src/lib/account-lock.test.ts",
+        "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-account-inventory.ts",
         "src/lib/user-lifecycle.integration.test.ts",
         "src/lib/user-lock.test.ts"
@@ -7762,6 +7763,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./account-lock.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/account-lock.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./account-split-command.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/account-split-command.ts",
@@ -11158,7 +11176,7 @@
       ]
     },
     "totalCruised": 193,
-    "totalDependenciesCruised": 525,
+    "totalDependenciesCruised": 526,
     "violations": [],
     "warn": 0
   }

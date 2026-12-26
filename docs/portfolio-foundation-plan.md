@@ -975,6 +975,16 @@ failed-write rollback and concurrent source changes using disposable database fi
 Only then consider relaxing the particular certification fence. Do not infer safety for
 imports, legacy mutations, other writers or market-price metrics from that one review.
 
+The first database characterization covers a funded split and later sale across the
+opening and split boundaries, effect deletion and alteration, a reversal followed by a
+corrected split, alteration of retained reversed effects, rejected pre-opening splits,
+rollback and a source review concurrent with split posting. Current production cash
+completeness and historical inventory remain blocked for all retained split history.
+Live valuation now also has its own retained-split fence after cash review, so a future
+cash-certification change cannot implicitly enable valuation without a verified price
+basis. The tests do not establish complete reversal, correction, dependency or writer
+coverage and do not authorize relaxing any other fence.
+
 ### 5. Ship proper investment returns and rebuild risk metrics
 
 Prerequisite: increment 4.

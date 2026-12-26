@@ -4245,6 +4245,7 @@ export async function readLiveCashState(
     cashLedgerOps,
     liveAuditEventCount: auditEvents.length,
     auditEventCount: history.executionAudits.length + auditEvents.length,
+    hasRetainedSplitHistory: splitActions.length > 0,
     liveReservedSlots,
     acceptedFingerprint,
     liveCommands,

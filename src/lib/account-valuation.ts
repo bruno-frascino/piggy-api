@@ -108,6 +108,13 @@ async function readValuationSnapshot(userId: string, accountId: string) {
           ),
           { name: 'Accounting Conflict', status: 409 }
         )
+      if (state.hasRetainedSplitHistory)
+        throw Object.assign(
+          new Error(
+            'Live valuation requires a verified price basis for retained split history'
+          ),
+          { name: 'Accounting Conflict', status: 409 }
+        )
 
       const commands = [
         ...[...state.history.effective.values()].filter(
