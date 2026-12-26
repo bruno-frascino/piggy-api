@@ -1755,6 +1755,15 @@
     "startLine": 115
   },
   {
+    "endLine": 163,
+    "file": "src/lib/fixture-risk.ts",
+    "jsdoc": "Fixture-only risk metrics for caller-asserted daily flow-adjusted returns.",
+    "kind": "FunctionDeclaration",
+    "name": "calculateFixtureRisk",
+    "signature": "export function calculateFixtureRisk(input: FixtureRiskInput)",
+    "startLine": 60
+  },
+  {
     "endLine": 158,
     "file": "src/lib/fixture-xirr.ts",
     "jsdoc": "Fixture-only XIRR for caller-asserted dates, values, flows and completeness.",

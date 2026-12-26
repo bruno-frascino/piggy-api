@@ -483,6 +483,16 @@ rounding boundary is unavailable. Dates, completeness, cash-flow identity, AUD c
 and provenance remain caller assertions; this is not production return integration or a
 complete multi-root policy.
 
+An internal fixture-only risk kernel takes caller-asserted, daily cash-flow-adjusted returns.
+Its experimental `CALENDAR_DAYS` policy requires 30-3,660 continuous UTC days and annualises
+sample standard deviation with 365 days. Sharpe uses arithmetic mean daily return less an
+explicit annual risk-free rate converted to a compounded daily fraction. Drawdown is the
+maximum positive fraction from a running peak of linked wealth. Missing or incomplete samples,
+insufficient history and zero wealth prevent the affected outputs; a terminal total loss
+still yields a 100% drawdown but is not annualised. A missing risk-free rate or zero variance
+makes Sharpe unavailable. This calendar and minimum sample size are fixture assumptions, not
+an approved production policy or evidence that mixed-market/weekend prices are eligible.
+
 ## Concrete schema proposal for review (not a migration)
 
 Names below describe proposed records; implementation can consolidate fields where appropriate.

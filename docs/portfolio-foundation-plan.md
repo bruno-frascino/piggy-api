@@ -181,7 +181,8 @@ not a claim that code, deployment or release gates have already passed.
       same-currency paired transfers and internal events. Neither verifies source completeness
       or reads effective ledger history. A bounded fixture-only XIRR solver handles the
       single-sign-change case conservatively. Production flow integration, multi-sign-change
-      XIRR policy and risk remain outstanding. Do not expose them
+      XIRR policy and production risk remain outstanding. A separate daily risk fixture
+      implements an explicitly experimental calendar and quality policy. Do not expose them
       as production results without the eligible valuation and flow evidence required by 5B.
 - [ ] **5B. Production returns and risk.** After the relevant 4A-4D slices and verified
       complete inputs are available, connect the kernels, attribution and UI. Make missing
@@ -994,6 +995,16 @@ out-of-range or non-convergent cases rather than guessing. Available annualised 
 returns are rounded to 12 decimal places; cases whose rounded bracket cannot be resolved,
 including an exact rounding boundary, are unavailable. This is a numerical fixture calculation,
 not a production solver or verification of input timing, completeness, provenance or FX.
+
+The fixture risk kernel accepts only caller-asserted daily, cash-flow-adjusted returns for a
+continuous UTC calendar-day series. Its experimental policy requires 30-3,660 consecutive
+daily observations and annualises using 365 days; it is not an approved mixed-market calendar
+or evidence that weekend observations are valid. It computes running-peak drawdown, sample
+standard deviation and a Sharpe ratio using an explicitly supplied annual risk-free rate
+converted to a daily compounded rate. Gaps, missing values and incomplete sources make the
+metrics unavailable; missing risk-free input or zero variance makes Sharpe unavailable.
+A terminal total loss retains a 100% drawdown but prohibits annualisation. None of the
+fixture's inputs, sample-quality threshold or outputs is approved for production presentation.
 
 Exit gate: contributions/withdrawals do not improve or damage return artificially;
 reinvestment does not create duplicate income; known reference TWR/XIRR results pass.
