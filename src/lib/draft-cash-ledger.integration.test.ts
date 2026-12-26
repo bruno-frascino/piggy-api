@@ -6673,6 +6673,76 @@ describe.skipIf(!enabled)(
       })
     })
 
+    it('passes explicitly dated fixture FX through recorded foreign flows to XIRR', async () => {
+      const { ensureHistoricalValuationRevision } =
+        await import('./historical-valuation-revisions.js')
+      const { readRecordedFixturePortfolioSnapshot } =
+        await import('./recorded-fixture-portfolio-snapshot.js')
+      const { calculateRecordedFixtureXirr } =
+        await import('./recorded-fixture-xirr.js')
+      const { RBA_CALENDAR_VERSION } =
+        await import('./rba-publication-calendar.js')
+      const { postAccountCapitalFlow } = await import('./draft-cash-ledger.js')
+      const f = await fixture('100', false, false, false, [
+        { currency: 'USD', amount: '0' },
+      ])
+      await confirmCashLedger(f.accountId, f.statementId)
+      const observation = (date: string) => ({
+        currency: 'USD',
+        source: 'RBA' as const,
+        sourceUrl: 'https://example.test/rba',
+        observationDate: date,
+        retrievedAt: `${date}T06:00:00Z`,
+        foreignUnitsPerAud: '0.5',
+        rateToAud: '2',
+        calendarVersion: RBA_CALENDAR_VERSION,
+      })
+      await postAccountCapitalFlow(
+        f.userId,
+        f.accountId,
+        liveCapitalFlowInput({
+          effectiveDate: '2026-10-02',
+          currency: 'USD',
+          amount: '10',
+        })
+      )
+      for (const [date, rateDate] of [
+        ['2026-10-01', '2026-10-01'],
+        ['2026-10-03', '2026-10-02'],
+      ])
+        await ensureHistoricalValuationRevision(f.userId, f.accountId, date, {
+          prices: [],
+          fx: [observation(rateDate)],
+        })
+      const snapshot = await readRecordedFixturePortfolioSnapshot(
+        f.userId,
+        [f.accountId],
+        '2026-10-01',
+        '2026-10-03'
+      )
+      expect(snapshot).toMatchObject({
+        valuationStatus: 'AVAILABLE',
+        opening: { totalValueAud: '100' },
+        closing: { totalValueAud: '120' },
+      })
+      expect(calculateRecordedFixtureXirr(snapshot)).toMatchObject({
+        status: 'UNAVAILABLE',
+        reason: 'NON_AUD_FLOW',
+      })
+      expect(
+        calculateRecordedFixtureXirr(snapshot, {
+          fx: [{ date: '2026-10-02', observation: observation('2026-10-02') }],
+        })
+      ).toMatchObject({
+        status: 'AVAILABLE',
+        inputVerification: 'CALLER_ASSERTED',
+        value: '0.000000000000',
+        convertedFlows: [
+          { currency: 'USD', amount: '10', amountAud: '20.000000000000' },
+        ],
+      })
+    })
+
     it('holds selected account locks through the closing fixture valuation', async () => {
       const revisions = await import('./historical-valuation-revisions.js')
       const { readRecordedFixturePortfolioSnapshot } =

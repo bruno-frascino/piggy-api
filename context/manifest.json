@@ -10,7 +10,7 @@
     },
     "module-graph.json": {
       "path": "context/module-graph.json",
-      "sha256": "c53851030c1feca9c95c6e93016c6a775597fe8efe4d0c2d932b385351023804"
+      "sha256": "ca72dd29364dc70b4b4cbbb2b1441a55e3881e1322536c8a427b3b77cf157a29"
     },
     "module-graph.md": {
       "path": "context/module-graph.md",
@@ -22,13 +22,13 @@
     },
     "symbol-index.json": {
       "path": "context/symbol-index.json",
-      "sha256": "29b1b454fd6885109d47b97b0ff5ad9c1da25fb7b5c7bca7cde9679f6f422e02"
+      "sha256": "e49a6dc20910f8eef2727d208aa7b948d7d6053096b614e723e57596b64afec8"
     },
     "unused.json": {
       "path": "context/unused.json",
       "sha256": "ef1ea6ad3a0457d6287bd87a3dad66c550dac0cd2179af23df5346b86dec5940"
     }
   },
-  "generatedAt": "2026-12-26T09:58:51.995Z",
+  "generatedAt": "2026-12-26T10:09:37.578Z",
   "generatorVersion": 1
 }

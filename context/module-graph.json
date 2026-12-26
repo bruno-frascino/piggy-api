@@ -2954,9 +2954,11 @@
       ],
       "dependents": [
         "src/lib/fx-rates.ts",
+        "src/lib/draft-cash-ledger.integration.test.ts",
         "src/lib/historical-account-valuation.ts",
         "src/lib/historical-account-valuation.test.ts",
-        "src/lib/rba-publication-calendar.test.ts"
+        "src/lib/rba-publication-calendar.test.ts",
+        "src/lib/recorded-fixture-xirr.test.ts"
       ],
       "orphan": false,
       "source": "src/lib/rba-publication-calendar.ts",
@@ -8116,6 +8118,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./rba-publication-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/rba-publication-calendar.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "dynamic-import"
+          ],
+          "dynamic": true,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./recorded-capital-flows.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/recorded-capital-flows.ts",
@@ -8612,6 +8631,7 @@
       ],
       "dependents": [
         "src/lib/historical-valuation-revisions.ts",
+        "src/lib/recorded-fixture-xirr.ts",
         "src/lib/fixture-valuation-aggregate.test.ts",
         "src/lib/historical-account-inventory.test.ts",
         "src/lib/historical-account-valuation.test.ts",
@@ -9081,6 +9101,23 @@
           "module": "./fixture-xirr.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/fixture-xirr.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
+          "module": "./historical-account-valuation.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/historical-account-valuation.ts",
           "valid": true
         }
       ],
@@ -11160,6 +11197,23 @@
           "exoticallyRequired": false,
           "followable": true,
           "matchesDoNotFollow": false,
+          "module": "./rba-publication-calendar.js",
+          "moduleSystem": "es6",
+          "resolved": "src/lib/rba-publication-calendar.ts",
+          "valid": true
+        },
+        {
+          "circular": false,
+          "coreModule": false,
+          "couldNotResolve": false,
+          "dependencyTypes": [
+            "local",
+            "import"
+          ],
+          "dynamic": false,
+          "exoticallyRequired": false,
+          "followable": true,
+          "matchesDoNotFollow": false,
           "module": "./recorded-fixture-xirr.js",
           "moduleSystem": "es6",
           "resolved": "src/lib/recorded-fixture-xirr.ts",
@@ -11845,7 +11899,7 @@
       ]
     },
     "totalCruised": 204,
-    "totalDependenciesCruised": 558,
+    "totalDependenciesCruised": 561,
     "violations": [],
     "warn": 0
   }

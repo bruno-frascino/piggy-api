@@ -1944,22 +1944,31 @@
     "startLine": 47
   },
   {
-    "endLine": 336,
+    "endLine": 188,
+    "file": "src/lib/historical-account-valuation.ts",
+    "jsdoc": "Assesses caller-supplied historical FX, without authenticating its claimed source.",
+    "kind": "FunctionDeclaration",
+    "name": "assessHistoricalValuationFx",
+    "signature": "export function assessHistoricalValuationFx( currency: string, date: string, observation: HistoricalFxObservation | undefined, now: Date )",
+    "startLine": 130
+  },
+  {
+    "endLine": 354,
     "file": "src/lib/historical-account-valuation.ts",
     "jsdoc": "Internal calculation only. Callers must independently verify source entitlement, price semantics and freshness; no historical price source is enabled here.",
     "kind": "FunctionDeclaration",
     "name": "calculateHistoricalAccountValuation",
     "signature": "export function calculateHistoricalAccountValuation( inventory: HistoricalAccountInventory, inputs: HistoricalValuationInputs, now: Date = new Date() )",
-    "startLine": 130
+    "startLine": 194
   },
   {
-    "endLine": 352,
+    "endLine": 370,
     "file": "src/lib/historical-account-valuation.ts",
     "jsdoc": "",
     "kind": "FunctionDeclaration",
     "name": "readHistoricalAccountValuation",
     "signature": "export async function readHistoricalAccountValuation( userId: string, accountId: string, date: string, inputs: HistoricalValuationInputs )",
-    "startLine": 338
+    "startLine": 356
   },
   {
     "endLine": 15,
@@ -3150,13 +3159,13 @@
     "startLine": 143
   },
   {
-    "endLine": 76,
+    "endLine": 165,
     "file": "src/lib/recorded-fixture-xirr.ts",
     "jsdoc": "Fixture-only calculation. The caller must revalidate snapshot freshness and all sources.",
     "kind": "FunctionDeclaration",
     "name": "calculateRecordedFixtureXirr",
-    "signature": "export function calculateRecordedFixtureXirr(snapshot: FixtureSnapshot)",
-    "startLine": 32
+    "signature": "export function calculateRecordedFixtureXirr( snapshot: FixtureSnapshot, options?:",
+    "startLine": 43
   },
   {
     "endLine": 65,

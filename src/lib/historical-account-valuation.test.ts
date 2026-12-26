@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HistoricalAccountInventory } from './historical-account-inventory.js'
 import {
+  assessHistoricalValuationFx,
   calculateHistoricalAccountValuation,
   type HistoricalFxObservation,
   type HistoricalPriceObservation,
@@ -67,6 +68,22 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('historical account valuation calculation', () => {
+  it('assesses FX for the requested currency and completed date', () => {
+    const now = new Date('2026-11-23T01:00:00Z')
+    expect(
+      assessHistoricalValuationFx('USD', '2026-10-06', fx, now)
+    ).toMatchObject({
+      rateToAud: '2.000000000000',
+      problem: null,
+    })
+    expect(
+      assessHistoricalValuationFx('EUR', '2026-10-06', fx, now)
+    ).toMatchObject({ rateToAud: null, problem: 'FX_UNSUPPORTED' })
+    expect(() =>
+      assessHistoricalValuationFx('USD', '2026-11-23', fx, now)
+    ).toThrow('completed Sydney day')
+  })
+
   it('loads the calculation without initializing the inventory reader', async () => {
     vi.resetModules()
     vi.doMock('./historical-account-inventory.js', () => {

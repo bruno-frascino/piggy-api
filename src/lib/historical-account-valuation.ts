@@ -49,14 +49,17 @@ export interface HistoricalValuationInputs {
   fx: HistoricalFxObservation[]
 }
 
-type IssueCode =
-  | 'PRICE_MISSING'
-  | 'PRICE_STALE'
-  | 'PRICE_UNSUPPORTED'
+type FxIssueCode =
   | 'FX_MISSING'
   | 'FX_STALE'
   | 'FX_UNSUPPORTED'
   | 'FX_CALENDAR_UNAVAILABLE'
+
+type IssueCode =
+  | 'PRICE_MISSING'
+  | 'PRICE_STALE'
+  | 'PRICE_UNSUPPORTED'
+  | FxIssueCode
 
 interface Issue {
   code: IssueCode
@@ -123,6 +126,67 @@ function positiveAmount(value: string) {
   return isAccountingAmount(value) && new ValuationDecimal(value).gt(0)
 }
 
+/** Assesses caller-supplied historical FX, without authenticating its claimed source. */
+export function assessHistoricalValuationFx(
+  currency: string,
+  date: string,
+  observation: HistoricalFxObservation | undefined,
+  now: Date
+) {
+  if (
+    !isAccountingCurrency(currency) ||
+    !Number.isFinite(now.getTime()) ||
+    !isAccountingDate(date) ||
+    date >= sydneyCalendarDate(now)
+  )
+    throw new Error(
+      'Historical FX requires a currency and completed Sydney day'
+    )
+  if (currency === 'AUD')
+    return {
+      rateToAud: '1',
+      observation: null,
+      ageBusinessDays: null,
+      problem: null,
+    }
+  let problem: FxIssueCode | null = null
+  let ageBusinessDays: number | null = null
+  if (!observation) {
+    problem = 'FX_MISSING'
+  } else if (
+    observation.currency !== currency ||
+    observation.source !== 'RBA' ||
+    !observation.sourceUrl.trim() ||
+    !isAccountingDate(observation.observationDate) ||
+    observation.observationDate > date ||
+    !validRbaRetrieval(observation, now) ||
+    !positiveAmount(observation.foreignUnitsPerAud) ||
+    !positiveAmount(observation.rateToAud) ||
+    observation.calendarVersion !== RBA_CALENDAR_VERSION
+  ) {
+    problem = 'FX_UNSUPPORTED'
+  } else {
+    const publicationDay = isRbaPublicationDay(observation.observationDate)
+    ageBusinessDays = rbaBusinessDaysBetween(observation.observationDate, date)
+    if (publicationDay === null || ageBusinessDays === null)
+      problem = 'FX_CALENDAR_UNAVAILABLE'
+    else if (!publicationDay) problem = 'FX_UNSUPPORTED'
+    else if (
+      !new ValuationDecimal(
+        new ValuationDecimal(1).div(observation.foreignUnitsPerAud).toFixed(12)
+      ).eq(observation.rateToAud)
+    )
+      problem = 'FX_UNSUPPORTED'
+    else if (ageBusinessDays > 3) problem = 'FX_STALE'
+  }
+  return {
+    rateToAud: problem ? null : (observation?.rateToAud ?? null),
+    observation: observation ?? null,
+    ageBusinessDays,
+    problem,
+  }
+}
+
 /**
  * Internal calculation only. Callers must independently verify source entitlement,
  * price semantics and freshness; no historical price source is enabled here.
@@ -164,61 +228,15 @@ export function calculateHistoricalAccountValuation(
     }
   >()
 
-  function assessFx(currency: string) {
-    if (currency === 'AUD')
-      return {
-        rateToAud: '1',
-        observation: null,
-        ageBusinessDays: null,
-        problem: null,
-      }
-    const observation = fx.get(currency)
-    let problem: IssueCode | null = null
-    let ageBusinessDays: number | null = null
-    if (!observation) {
-      problem = 'FX_MISSING'
-    } else if (
-      observation.source !== 'RBA' ||
-      !observation.sourceUrl.trim() ||
-      !isAccountingDate(observation.observationDate) ||
-      observation.observationDate > inventory.date ||
-      !validRbaRetrieval(observation, now) ||
-      !positiveAmount(observation.foreignUnitsPerAud) ||
-      !positiveAmount(observation.rateToAud) ||
-      observation.calendarVersion !== RBA_CALENDAR_VERSION
-    ) {
-      problem = 'FX_UNSUPPORTED'
-    } else {
-      const publicationDay = isRbaPublicationDay(observation.observationDate)
-      ageBusinessDays = rbaBusinessDaysBetween(
-        observation.observationDate,
-        inventory.date
-      )
-      if (publicationDay === null || ageBusinessDays === null)
-        problem = 'FX_CALENDAR_UNAVAILABLE'
-      else if (!publicationDay) problem = 'FX_UNSUPPORTED'
-      else if (
-        !new ValuationDecimal(
-          new ValuationDecimal(1)
-            .div(observation.foreignUnitsPerAud)
-            .toFixed(12)
-        ).eq(observation.rateToAud)
-      )
-        problem = 'FX_UNSUPPORTED'
-      else if (ageBusinessDays > 3) problem = 'FX_STALE'
-    }
-    return {
-      rateToAud: problem ? null : (observation?.rateToAud ?? null),
-      observation: observation ?? null,
-      ageBusinessDays,
-      problem,
-    }
-  }
-
   function resolveFx(currency: string, sourceId: string) {
     let assessment = assessedFx.get(currency)
     if (!assessment) {
-      assessment = assessFx(currency)
+      assessment = assessHistoricalValuationFx(
+        currency,
+        inventory.date,
+        fx.get(currency),
+        now
+      )
       assessedFx.set(currency, assessment)
     }
     if (assessment.problem) issues.push({ code: assessment.problem, sourceId })
